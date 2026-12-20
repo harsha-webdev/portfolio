@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safari Pickup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#132d25;color:#fff5df;font:16px system-ui,sans-serif}main{max-width:710px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font: bold clamp(32px,8vw,57px) Georgia;margin:3px 0;color:#ffda89}h2{font-size:17px;margin:0 0 10px}p{line-height:1.45}section{background:#204437;border:1px solid #53725c;padding:15px;border-radius:18px;margin:12px 0}.queue,.bays,.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.queue{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{padding:8px 4px;text-align:center;background:#153429;border-radius:10px;border:1px solid #567867;min-width:0}.tile strong,.tile small{display:block}.tile small{margin-top:4px}.icon{font-size:25px;display:block}.front{outline:2px solid #ffda89}.empty{display:grid;place-items:center;border-style:dashed;min-height:79px;color:#c6d7c4}.sun{--ticket:#ffd378}.leaf{--ticket:#b3df8f}.river{--ticket:#a2dcff}.tile strong{color:var(--ticket,#fff5df)}button{font:inherit;cursor:pointer}button.tile{color:inherit;border:1px solid var(--ticket);min-height:88px}button.tile:hover{background:#315847}button:focus-visible{outline:3px solid white;outline-offset:2px}button:disabled{opacity:.55;cursor:default}.action{border:0;border-radius:10px;background:#ffda89;color:#142b24;padding:9px 14px;font-weight:bold}footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#status{min-height:3em;margin:10px 0}#next[hidden]{display:none}
+
+.park{position:relative;overflow:hidden;height:clamp(265px,53vw,390px);background:linear-gradient(#8cc9ca 0 39%,#b4d68e 39%);border:1px solid #6e9569;border-radius:20px;perspective:760px;isolation:isolate}
+.ground{position:absolute;left:50%;top:52%;width:84%;height:83%;transform:translate(-50%,-45%) rotateX(51deg);transform-style:preserve-3d;background:#85ac58;border-radius:22px;box-shadow:0 13px #587840,0 23px 22px #33503480}
+.road{position:absolute;top:51%;height:38%;width:100%;background:#626f65;border-block:5px solid #efcd83}
+.road::after{content:'';position:absolute;top:68%;width:100%;border-top:3px dashed #eee6ba}
+.scene-guests,.scene-bays{position:absolute;left:8%;right:8%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;justify-items:center;transform-style:preserve-3d}
+.scene-guests{top:29%}.scene-bays{top:51%;height:29%}
+.group{display:flex;justify-content:center;gap:2px;transform-style:preserve-3d}
+.person{position:relative;display:block;width:clamp(7px,2.2vw,15px);height:31px;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#0004,transparent),var(--ticket);transform:rotateX(-51deg);transform-origin:bottom;box-shadow:inset 0 -9px #30463c}
+.person::before{content:'';position:absolute;left:8%;top:-8px;width:84%;aspect-ratio:1;background:#eeb889;border-radius:50%;box-shadow:inset 2px 2px #78523e}
+.pad{position:relative;width:84%;height:85%;border:2px dashed #ffffff90;border-radius:7px;transform-style:preserve-3d}
+.van{--paint:#e2ab53;position:absolute;inset:12% 8%;border-radius:8px;background:var(--paint);transform:translateZ(16px);transform-style:preserve-3d;box-shadow:inset 0 0 0 2px #fff6}
+.van.leaf{--paint:#a1ca67}.van.river{--paint:#79bfe3}.van::before{content:'';position:absolute;inset:100% 4% auto;height:23px;transform-origin:top;transform:rotateX(-90deg);background:linear-gradient(90deg,#273936 12%,transparent 12% 87%,#273936 87%),linear-gradient(#0004,#0007),var(--paint);border-radius:0 0 6px 6px}
+.van::after{content:'';position:absolute;top:10%;bottom:10%;right:8%;width:27%;background:#294d53;border-radius:4px;border:2px solid #e7f7eb}
+.driver{position:absolute;left:16%;top:29%;font-size:clamp(15px,4vw,29px);line-height:1;transform:rotateX(-35deg) translateZ(6px)}
+.tree{position:absolute;font-size:clamp(24px,7vw,53px);transform:rotateX(-51deg);transform-origin:bottom}.tree.left{top:4%;left:3%}.tree.right{top:4%;right:3%}
+.park-sign{position:absolute;top:8%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#264132;background:#ffe2a2;padding:5px 12px;border-radius:5px;box-shadow:0 3px #876442;font-size:13px;font-weight:bold}
+.arrive{animation:arrive .35s ease-out both}.depart{animation:depart .5s ease-in both}
+@keyframes arrive{from{transform:translate3d(-55%,35px,16px);opacity:0}to{transform:translateZ(16px)}}
+@keyframes depart{from{transform:translateZ(16px)}to{transform:translate3d(90px,35px,16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.arrive,.depart{animation:none}}
+</style>
+<main>
+<header><h1>Safari Pickup</h1><button class="action" id="restart">Restart</button></header>
+<p id="route"></p>
+<div class="park" aria-hidden="true">
+  <div class="ground">
+    <div class="road"></div><span class="tree left">🌳</span><span class="tree right">🌴</span>
+    <div class="scene-guests" id="scene-guests"></div><div class="scene-bays" id="scene-bays"></div>
+  </div>
+  <div class="park-sign" id="park-sign"></div>
+</div>
+<section><h2>Guest line · front first</h2><div class="queue" id="queue"></div></section>
+<section><h2>Pickup bays</h2><div class="bays" id="bays"></div></section>
+<section><h2>Tap a shuttle to dispatch</h2><div class="fleet" id="fleet"></div></section>
+<p>Match ticket types. Guests board from the front, families stay together, and full shuttles free their bays.</p>
+<footer><span id="status" role="status"></span><button class="action" id="next" hidden>Next route</button></footer>
+</main>
+<script>
+const tickets = {
+  sun: { name: 'Sun', symbol: '☀', driver: '🦁' },
+  leaf: { name: 'Leaf', symbol: '◆', driver: '🦒' },
+  river: { name: 'River', symbol: '≈', driver: '🐘' }
+};
+const routes = [
+  { name:'Garden Gate', bays:2, guests:[['sun',1],['leaf',2],['sun',2]], fleet:[['leaf',2],['sun',3],['river',2]] },
+  { name:'Watering Hole', bays:2, guests:[['river',1],['leaf',2],['river',2],['river',2],['leaf',1]], fleet:[['river',2],['leaf',3],['river',3]] },
+  { name:'Sunset Trail', bays:3, guests:[['sun',1],['river',2],['leaf',1],['sun',2],['river',1],['leaf',2],['sun',1]], fleet:[['sun',4],['leaf',3],['river',3],['sun',2],['leaf',2]] }
+];
+function start(route) {
+  return { guests:route.guests.slice(), fleet:route.fleet.slice(), bays:Array(route.bays).fill(null), picked:0 };
+}
+function dispatch(state, index) {
+  const slot = state.bays.indexOf(null);
+  if (slot < 0 || !state.fleet[index]) return state;
+  const [ticket, seats] = state.fleet[index];
+  const next = { guests:state.guests.slice(), fleet:state.fleet.slice(), bays:state.bays.slice(), picked:state.picked };
+  next.fleet.splice(index,1);
+  next.bays[slot] = { ticket, seats, free:seats };
+  while (next.guests.length) {
+    const [guestTicket,size] = next.guests[0];
+    const bay = next.bays.findIndex(car => car && car.ticket === guestTicket && car.free >= size);
+    if (bay < 0) break;
+    const car = next.bays[bay];
+    next.guests.shift();
+    next.picked += size;
+    next.bays[bay] = car.free === size ? null : { ...car, free:car.free-size };
+  }
+  return next;
+}
+function outcome(state) {
+  if (!state.guests.length) return 'win';
+  if (!state.bays.includes(null) || !state.fleet.length) return 'loss';
+  const [ticket,size] = state.guests[0];
+  if (!state.fleet.some(([type,seats]) => type === ticket && seats >= size)) return 'loss';
+  return 'playing';
+}
+const el = id => document.getElementById(id);
+let routeIndex = 0;
+let state = start(routes[routeIndex]);
+function label(ticket) {
+  return tickets[ticket].symbol + ' ' + tickets[ticket].name;
+}
+function renderScene(route, move) {
+  el('park-sign').textContent = route.name;
+  el('scene-guests').innerHTML = state.guests.map(([ticket,size]) =>
+    '<div class="group '+ticket+'">'+ '<span class="person"></span>'.repeat(size) +'</div>').join('');
+  el('scene-bays').innerHTML = state.bays.map((car,slot) => {
+    const departed = move && !car && (move.previous[slot] || (slot === move.slot && move.car));
+    const ticket = car?.ticket ?? departed?.ticket;
+    const motion = departed ? ' depart' : move?.slot === slot ? ' arrive' : '';
+    return '<div class="pad">'+(ticket ?
+      '<div class="van '+ticket+motion+'"><span class="driver">'+tickets[ticket].driver+'</span></div>' : '')+'</div>';
+  }).join('');
+}
+function render(move) {
+  const route = routes[routeIndex];
+  renderScene(route, move);
+  const result = outcome(state);
+  const total = route.guests.reduce((sum,guest) => sum + guest[1],0);
+  el('route').textContent = 'Route ' + (routeIndex+1) + ' of ' + routes.length + ' · ' + route.name + ' · ' + state.picked + '/' + total + ' guests picked up';
+  el('queue').innerHTML = state.guests.map(([ticket,size],index) =>
+    '<div class="tile '+ticket+(index===0?' front':'')+'"><span class="icon" aria-hidden="true">'+(size===1?'🧍':'👫')+'</span><strong>'+label(ticket)+'</strong><small>'+ (size===1?'1 guest':'Family of '+size)+'</small></div>'
+  ).join('') || '<div class="tile empty">Line clear</div>';
+  el('bays').innerHTML = state.bays.map(car => car ?
+    '<div class="tile '+car.ticket+'"><span class="icon" aria-hidden="true">'+tickets[car.ticket].driver+'</span><strong>'+label(car.ticket)+'</strong><small>'+car.free+'/'+car.seats+' seats free</small></div>' :
+    '<div class="tile empty">Open bay</div>').join('');
+  el('fleet').innerHTML = state.fleet.map(([ticket,seats],index) =>
+    '<button class="tile '+ticket+'" data-index="'+index+'" '+(result==='playing'?'':'disabled')+'><span class="icon" aria-hidden="true">'+tickets[ticket].driver+'</span><strong>'+label(ticket)+'</strong><small>'+seats+' seats</small></button>'
+  ).join('');
+  el('status').textContent = result === 'win' ? (routeIndex===routes.length-1?'Safari complete! Every guest got a ride.':'Route cleared! Every guest got a ride.') :
+    result === 'loss' ? 'No shuttle can reach the front group. Restart and try a different dispatch order.' :
+    'Next up · '+label(state.guests[0][0])+' · '+state.guests[0][1]+(state.guests[0][1]===1?' guest':' guests');
+  el('next').hidden = result!=='win' || routeIndex===routes.length-1;
+}
+el('fleet').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || outcome(state)!=='playing') return;
+  const index = Number(button.dataset.index);
+  const move = { previous:state.bays, slot:state.bays.indexOf(null), car:{ticket:state.fleet[index][0]} };
+  state = dispatch(state, index);
+  render(move);
+  (el('fleet').querySelector('button:not(:disabled)') || (el('next').hidden ? el('restart') : el('next'))).focus();
+});
+el('restart').onclick = () => { state=start(routes[routeIndex]); render(); };
+el('next').onclick = () => { routeIndex++; state=start(routes[routeIndex]); render(); el('fleet').querySelector('button').focus(); };
+render();
+</script>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frog Feast</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c302c;color:#fff4d6;font:16px "Trebuchet MS",sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,410px);padding:14px 18px 20px;background:linear-gradient(#19463e,#10352f);border-radius:24px}header,.row{display:flex;align-items:center;justify-content:space-between}h1{font: bold 35px Georgia,serif;letter-spacing:-2px;margin:0}button{cursor:pointer;color:inherit;border:0;font:inherit}header button{background:#28584c;border-radius:30px;padding:9px 13px}small,h2{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c9dcad}h2{margin:12px 0 8px}canvas{width:100%;display:block;margin-top:8px;border-radius:28px;background:radial-gradient(ellipse at center,#306b60,#154740)}.pads,.queue{display:grid;gap:7px}.pads{grid-template-columns:repeat(5,1fr)}.queue{grid-template-columns:repeat(3,1fr)}.pad,.frog{height:50px;display:grid;place-items:center;border-radius:45%;background:#326651;border-bottom:4px solid #224738}.frog{width:100%;border-radius:19px;background:#426f56;font-size:23px;font-weight:bold;color:#162e29}.frog:disabled{cursor:default}.lane{display:flex;flex-direction:column;gap:6px}.msg{min-height:38px;font-size:14px;line-height:1.4;color:#f4deb0;margin:12px 0 0}button:focus-visible{outline:3px solid white}
+</style><main><header><div><small id="level"></small><h1>Frog Feast</h1></div><button id="reset">Restart</button></header><canvas id="pond" width="720" height="720" aria-label="Pond with a mosaic of colored flies"></canvas><div class="row"><h2>Feeding docks</h2><small id="left"></small></div><div class="pads" id="pads"></div><h2>Launch a frog</h2><div class="queue" id="queue"></div><p class="msg" id="msg" aria-live="polite"></p></main>
+<script>
+const $=id=>document.getElementById(id), ctx=$('pond').getContext('2d');
+ctx.scale(2,2);
+const colors={R:'#ff826e',G:'#a7d86a',Y:'#ffd16b',B:'#79cce4'},names={R:'Coral',G:'Leaf',Y:'Gold',B:'Sky'},marks={R:'●',G:'◆',Y:'★',B:'▲'};
+const maps=[['.........','....B....',...Array(6).fill('....G....'),'.........'],['...GG....','..GGGGG..','.RRRGRRR.','RRRYRRRYR','RRRRRYRRR','.RYRRRRY.','..RRRYR..','...RRR...','....R....'],['...YYY...','..YBBBY..','.YBBYBBY.','YBBBYBBBY','YBBBYBBBY','.YBBYBBY.','..YBBBY..','...YYY...','...RGR...']];
+maps.push(['G..RRRRR.','B..RBBBR.','...RBGBR.','...RBGBR.','...RBGBR.','...RBGBR.','...RBGBR.','...RBBBR.','...RRRRR.']);
+const challenge=maps.length-1;
+const family=maps.length;
+const reefFish=['....YYY..','.B.YGGR..','.BBYGRRB.','.BBRGRRBR','.BBYGRRR.','.B.YGRR..','....YYY..'];
+maps.push(['.........',...reefFish,'.........']);
+let stage=location.hash==='#family-pond'?family:location.hash==='#deep-pond'?challenge:0,grid,lanes,waiting,done;
+let route;
+function rim(n){const end=n-1;return Array.from({length:n*4},(_,i)=>{const side=Math.floor(i/n),v=i%n;return [[v,0,0,1],[end,v,-1,0],[end-v,end,0,-1],[0,end-v,1,0]][side]})}
+function target(board,k,color){let [x,y,dx,dy]=route[k];while(x>=0&&x<board.length&&y>=0&&y<board.length){if(board[y][x])return board[y][x]===color?[x,y]:null;x+=dx;y+=dy}return null}
+function lick(board,k,color,limit){
+ const first=target(board,k,color), caught=[];
+ if(!first)return caught;
+ let [x,y]=first;const [,,dx,dy]=route[k];
+ while(caught.length<limit && board[y]?.[x]===color){
+   caught.push([x,y]);board[y][x]=null;x+=dx;y+=dy;
+ }
+ return caught;
+}
+function init(){route=rim(maps[stage].length);grid=maps[stage].map(r=>Array.from(r,c=>c==='.'?null:c));waiting=Array(5).fill(null);done=false;lanes=[[],[],[]];
+// Build the queue from legal laps on a copy, so there is always a clear route.
+if(stage===family){
+ const sizes={};
+ for(const c of Object.keys(colors)){
+   const count=grid.flat().filter(cell=>cell===c).length;
+   const first=c==='G'?1:Math.floor(count/2);
+   sizes[c]=[first,count-first];
+ }
+ ['G','Y','B','R','G','B','R','Y'].forEach((c,i)=>{
+   const n=sizes[c].shift();
+   lanes[i%3].push({c,n});
+ });
+}else if(stage===challenge){lanes=[[{c:'G',n:6},{c:'B',n:17},{c:'R',n:24}],[],[]]}else if(stage===0){lanes=[[{c:"G",n:6}],[{c:"B",n:1}],[]]}else{let copy=grid.map(r=>r.slice()),n=0;
+while(copy.flat().some(Boolean)){let choice=Object.keys(colors).map(c=>({c,hits:route.filter((_,k)=>target(copy,k,c)).length})).sort((a,b)=>b.hits-a.hits)[0],count=0;
+for(let k=0;k<36&&count<7;k++){count+=lick(copy,k,choice.c,7-count).length}
+lanes[n++%3].push({c:choice.c,n:count})}}
+$('level').textContent='Pond '+String(stage+1).padStart(2,'0')+' / '+['Feeding lane','Strawberry','Balloon','Deep pond','Reef pond'][stage];$('reset').textContent='Restart';$('msg').textContent=stage===family?'Tap a frog. It eats one fly per lick and dives after completing its final lap.':'Choose a frog for a dock. It keeps feeding as matching flies become exposed.';ui();draw()}
+function launch(f,list,index){
+ if(done || list[index]!==f)return;
+ if(list===waiting){
+   if(stage!==family&&!f.trip)feed(f,performance.now());
+ }else{
+   const slot=waiting.indexOf(null);
+   if(slot<0)return;
+   list.splice(index,1);waiting[slot]=f;
+   if(stage!==family)feed(f,performance.now());
+ }
+ ui();
+}
+function feed(f,t){
+ for(let k=0;k<route.length;k++){
+   const flies=lick(grid,k,f.c,f.n);
+   if(flies.length){f.trip={k,flies,t};return true}
+ }
+ return false;
+}
+const lapMs=7600;
+function beginLap(f,slot,t){
+ const home=36+72*slot;
+ const entry=bankWidth+bankHeight+bank.right-home;
+ const stops=route.map(([col,row],k)=>{
+   const x=pictureX(col),y=pictureY(row);
+   const edge=[x-bank.left,bankWidth+y-bank.top,bankWidth+bankHeight+bank.right-x,bankLength-(y-bank.top)][Math.floor(k/grid.length)];
+   return {k,d:(edge-entry+bankLength)%bankLength};
+ }).sort((a,b)=>a.d-b.d);
+ f.lap={start:t,entry,stops,next:0};
+}
+function familyTick(t){
+ let changed=false;
+ waiting.forEach((f,i)=>{
+   if(!f)return;
+   if(!f.lap && route.some((_,k)=>target(grid,k,f.c)))beginLap(f,i,t);
+   const lap=f.lap;if(!lap)return;
+   const age=t-lap.start;
+   const distance=Math.max(0,(age-240)/lapMs)*bankLength;
+   while(f.n && age>=240 && lap.next<lap.stops.length && lap.stops[lap.next].d<=distance){
+     const flies=lick(grid,lap.stops[lap.next++].k,f.c,1);
+     if(flies.length){f.n--;f.catch={t,cell:flies[0]};changed=true}
+   }
+   if(age>=240+lapMs+(f.n?0:720)){
+     f.lap=null;f.catch=null;if(!f.n)waiting[i]=null;changed=true;
+   }
+ });
+ const busy=waiting.some(f=>f?.lap);
+ const win=!busy&&!grid.flat().some(Boolean);
+ const stuck=!busy&&!waiting.includes(null)&&waiting.every(f=>!route.some((_,k)=>target(grid,k,f.c)));
+ if(win||stuck){
+   done=true;changed=true;$('msg').textContent=win?'Reef cleared!':'All five frogs are blocked. Try a different order.';
+   if(win)$('reset').textContent='Play again';
+ }
+ if(changed)ui();draw(t);
+}
+function pictureX(col){return 52+32*col}
+function pictureY(row){return 39+32*row}
+function pictureFly(x,y,c,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ const oval=(cx,cy,rx,ry,angle,fill)=>{
+   ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,angle,0,2*Math.PI);ctx.fill();
+ };
+ oval(0,4,12,10,0,'#17433d');
+ for(const side of [-1,1]){
+   oval(side*8,-6,7.8,4.6,side*.65,'#bdded0');
+   oval(side*10,-7,3.6,1.5,side*.65,'#eff9d3');
+ }
+ oval(0,2,9.8,11,0,colors[c]);
+ oval(0,-5,6,4.2,0,'#29463c');
+ for(const side of [-1,1])dot(side*2.9,-6,1.4,'#f4fbd9');
+ ctx.fillStyle='#264136';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText(marks[c],0,8);
+ ctx.restore();
+}
+function carriedFly(x,y){
+ dot(x-2,y-2,2.7,'#fffbe0');dot(x+2,y-2,2.7,'#fffbe0');dot(x,y,2.8,'#40364b');
+}
+// Distances run clockwise from the top-left corner of the pond path.
+const bank={left:23,right:337,top:14,bottom:321};
+const bankWidth=bank.right-bank.left,bankHeight=bank.bottom-bank.top;
+const bankLength=2*(bankWidth+bankHeight);
+function bankPoint(distance){
+ let d=(distance%bankLength+bankLength)%bankLength;
+ if(d<=bankWidth)return [bank.left+d,bank.top];
+ d-=bankWidth;
+ if(d<=bankHeight)return [bank.right,bank.top+d];
+ d-=bankHeight;
+ if(d<=bankWidth)return [bank.right-d,bank.bottom];
+ return [bank.left,bank.bottom-(d-bankWidth)];
+}
+function drawFamilies(t){
+ ctx.strokeStyle='#426f61';ctx.lineWidth=8;ctx.strokeRect(bank.left,bank.top,bankWidth,bankHeight);
+ grid.forEach((row,y)=>row.forEach((c,x)=>{if(c)pictureFly(pictureX(x),pictureY(y),c)}));
+ waiting.forEach((f,i)=>{
+   const home=36+72*i;ctx.fillStyle='#548353';ctx.beginPath();ctx.ellipse(home,331,24,10,0,0,Math.PI*2);ctx.fill();
+   if(!f)return;
+   let x=home,y=331;
+   if(f.lap){
+     const age=t-f.lap.start;
+     const progress=Math.min(1,Math.max(0,(age-240)/lapMs));
+     [x,y]=bankPoint(f.lap.entry+progress*bankLength);
+     if(age<240)y=331-10*age/240;
+     y-=4*Math.abs(Math.sin(progress*Math.PI*48));
+     if(age>lapMs+240 && !f.n){
+       const dive=Math.min(1,(age-lapMs-240)/480);
+       x+=(home<180?19:-19)*dive;y+=28*dive-18*Math.sin(Math.PI*dive);
+       if(dive===1){ctx.strokeStyle='#adefce';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,8+(age-lapMs-720)/22,4,0,0,Math.PI*2);ctx.stroke();return}
+     }
+   }
+   if(f.catch && t-f.catch.t<150){
+     const [col,row]=f.catch.cell;ctx.strokeStyle='#ff98a8';ctx.lineWidth=3;
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(pictureX(col),pictureY(row));ctx.stroke();
+   }
+   dot(x,y,11,colors[f.c]);for(const side of [-1,1]){dot(x+side*6,y-8,5,colors[f.c]);dot(x+side*6,y-9,2,'#132c26')}
+   ctx.fillStyle='#173d36';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(f.n,x,y+5);
+ });
+}
+function button(f,list,i){
+ const b=document.createElement('button');b.className='frog';b.style.background=colors[f.c];
+ b.textContent=marks[f.c]+' '+f.n;b.ariaLabel=names[f.c]+' frog, '+f.n+' catches remaining';
+ b.disabled=done||(list!==waiting&&!waiting.includes(null));b.onclick=()=>launch(f,list,i);return b;
+}
+function ui(){$('left').textContent=(grid.flat().filter(Boolean).length+waiting.reduce((n,f)=>n+(f?.trip?.flies.length||0),0))+' flies';$('pads').replaceChildren();$('queue').replaceChildren();for(let i=0;i<5;i++){let e=document.createElement('div');e.className='pad';if(waiting[i])e.append(button(waiting[i],waiting,i));else e.textContent='·';$('pads').append(e)}
+for(const lane of lanes){
+ const column=document.createElement('div');
+ column.className='lane';
+ lane.forEach((frog,index)=>column.append(button(frog,lane,index)));
+ $('queue').append(column);
+}}
+
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function pos(k){let [x,y,dx,dy]=route[k%36];return [68+28*x-39*dx,68+28*y-39*dy]}
+function draw(t=0){ctx.clearRect(0,0,360,360);if(stage===family){drawFamilies(t);return}ctx.strokeStyle='#629781';ctx.lineWidth=3;ctx.setLineDash([3,8]);ctx.beginPath();ctx.roundRect(29,29,302,302,32);ctx.stroke();ctx.setLineDash([]);
+grid.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;let a=68+28*x,b=68+28*y;dot(a-6,b-5,6,'#b3d9bc');dot(a+6,b-5,6,'#b3d9bc');dot(a,b+2,10,'#123a35');dot(a,b,9,colors[c]);ctx.fillStyle='#274137';ctx.textAlign='center';ctx.font='bold 10px sans-serif';ctx.fillText(marks[c],a,b+3)}));
+waiting.forEach((frog,slot)=>{
+ if(!frog)return;
+ const home=[48+66*slot,334],trip=frog.trip;
+ let [x,y]=home;
+ if(trip){
+   const edge=pos(trip.k), age=Math.max(0,t-trip.t);
+   const travel=Math.max(0,Math.min(1,age/230,(800-age)/280));
+   x+=(edge[0]-x)*travel;y+=(edge[1]-y)*travel;
+   const pull=Math.max(0,Math.min(1,(age-300)/210));
+   for(const [col,row] of trip.flies){
+     const fx=54+18*col,fy=40+18*row;
+     if(age>=230 && age<510){
+       ctx.strokeStyle='#ff99ad';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);
+       ctx.lineTo(fx+(x-fx)*pull,fy+(y-fy)*pull);ctx.stroke();
+     }
+     if(age<510)dot(fx+(x-fx)*pull,fy+(y-fy)*pull,7,colors[frog.c]);
+   }
+   if(age>=510 && trip.flies.length>1){ctx.fillStyle='#fff4bc';ctx.font='bold 15px sans-serif';ctx.fillText('×'+trip.flies.length,x+17,y-13)}
+ }
+ dot(x,y,13,colors[frog.c]);for(const d of [-6,6]){dot(x+d,y-9,6,colors[frog.c]);dot(x+d,y-10,2,'#173c31')}
+ ctx.fillStyle='#18392f';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(frog.n,x,y+5);
+})}
+function tick(t){
+ if(!done&&stage===family){familyTick(t)}else if(!done){
+   let changed=false;
+   waiting.forEach((f,i)=>{
+     if(!f)return;
+     if(f.trip && t-f.trip.t>=800){
+       f.n-=f.trip.flies.length;f.trip=null;changed=true;
+       if(!f.n){waiting[i]=null;return}
+     }
+     if(!f.trip && feed(f,t))changed=true;
+   });
+   const busy=waiting.some(f=>f?.trip);
+   const win=!busy&&!grid.flat().some(Boolean);
+   const stuck=!busy&&!waiting.includes(null);
+   if(win||stuck){
+     done=true;changed=true;
+     $('msg').textContent=win?'Pond cleared!':'All five docks are blocked. Restart to try another feeding order.';
+     if(win)$('reset').textContent=stage<maps.length-1?'Next pond':'Play again';
+   }
+   if(changed)ui();
+   if(busy||changed)draw(t);
+ }
+ requestAnimationFrame(tick);
+}
+$('reset').onclick=()=>{if(done&&!grid.flat().some(Boolean))stage=(stage+1)%maps.length;init()};init();requestAnimationFrame(tick);
+</script></html>

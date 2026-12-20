@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feather Flock</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#223f35;color:#253d34;font:15px system-ui;min-height:100svh;display:grid;place-items:center}main{width:min(100%,420px);padding:16px;background:#faf1db;border-radius:20px}header,.row{display:flex;align-items:center;justify-content:space-between}h1{font:bold 34px Georgia;margin:0}small,h2{font-size:11px;letter-spacing:1.5px;text-transform:uppercase}button{cursor:pointer;font:inherit;color:inherit;background:#fff9e9;border:1px solid #b4ad92;border-radius:10px;padding:6px}canvas{width:100%;display:block;background:#e9edce;border-radius:16px;margin-top:8px}.slots,.pen{display:grid;gap:5px}.slots{grid-template-columns:repeat(5,1fr)}.pen{grid-template-columns:repeat(3,1fr);background:#decdae;padding:6px;border-radius:12px}.cell{height:44px;border-radius:8px;background:#eee4cb;display:grid;place-items:center}.cell button{width:100%;height:100%;font-weight:700;border-bottom:4px solid var(--tag)}button:focus-visible{outline:3px solid #263f35}h2{margin:10px 0 5px}p{margin:9px 0 0;min-height:37px;font-size:13px}button svg{vertical-align:middle;width:36px;height:28px}
+</style><main><header><div><small>Aviary 01 · Plumage</small><h1>Feather Flock</h1></div><button id="sound" aria-pressed="true">Sound on</button><button id="reset">Restart</button></header><canvas width="720" height="776" id="field" aria-label="Feather mosaic, peacock track and display lawn"></canvas><h2>Waiting slots</h2><div class="slots" id="slots"></div><h2>Peacock garden</h2><div class="pen" id="pen"></div><p id="msg" aria-live="polite"></p></main><script>
+const $=id=>document.getElementById(id),ctx=$('field').getContext('2d');ctx.scale(2,2);
+const colors={R:'#d96465',B:'#649dc4',Y:'#ecc153',G:'#72aa70'},names={R:'Red',B:'Blue',Y:'Yellow',G:'Green'};
+const art=['.........','..YYYYY..','...BBB...','..BRRRB..','..BRRRB..','...BBB...','....G....','...GG....','..G......'];
+const steps=[[0,-1],[1,0],[0,1],[-1,0]],arrows=['↑','→','↓','←'];
+let feathers,birds,slots,laps;
+let audio, soundOn=true;
+function enableAudio(){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!soundOn||!Audio)return;
+ if(!audio)audio=new Audio();
+ if(audio.state==='suspended')audio.resume().catch(()=>{});
+}
+$('sound').onclick=()=>{
+ soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';
+ $('sound').setAttribute('aria-pressed',String(soundOn));
+ if(soundOn)enableAudio();else if(audio)audio.suspend().catch(()=>{});
+};
+function note(hz,delay,duration,volume){
+ if(!soundOn||!audio||audio.state!=='running')return;
+ const start=audio.currentTime+delay,osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type='sine';osc.frequency.value=hz;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+ gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+duration);
+ osc.onended=()=>{osc.disconnect();gain.disconnect()};
+}
+function arrivalSound(s){
+ const tones=[392,440,494,587,659,784];
+ if(s.amount===s.goal){[523,659,784].forEach((hz,i)=>note(hz,i*.075,.26,.05));return}
+ note(tones[Math.floor(s.amount/s.goal*5)],0,.12,.045);
+}
+function reset(){feathers=art.map(r=>[...r]);birds=[['R',0,0,0],['B',0,1,1],['Y',1,1,2],['G',2,2,2]].map(([c,x,y,dir])=>({c,x,y,dir,amount:0,goal:art.join('').split(c).length-1,state:'pen'}));slots=Array(5).fill(null);laps=[];$('msg').textContent='Tap the yellow peacock ↓ to see its first fan. Match every bird to its feathers.';ui()}
+function icon(s){return '<svg viewBox="0 0 44 32" aria-hidden="true"><ellipse cx="18" cy="21" rx="11" ry="7" fill="#235a68"/><path d="M24 23 Q34 20 29 10" fill="none" stroke="#235a68" stroke-width="6"/><circle cx="29" cy="10" r="5" fill="'+colors[s.c]+'"/><circle cx="31" cy="9" r="1"/><path d="M33 10l5 2-5 1" fill="#c09350"/></svg>'}
+function button(s){let b=document.createElement('button');b.style.setProperty('--tag',colors[s.c]);b.innerHTML=icon(s)+(s.state==='pen'?arrows[s.dir]:s.amount+'/'+s.goal);b.setAttribute('aria-label',names[s.c]+' peacock '+(s.state==='pen'?arrows[s.dir]:'waiting'));b.onclick=()=>{enableAudio();launch(s)};return b}
+function cell(s){let el=document.createElement('div');el.className='cell';if(s)el.append(button(s));return el}
+function ui(){$('slots').replaceChildren(...slots.map(s=>cell(s?.state==='waiting'?s:null)));$('pen').replaceChildren(...Array.from({length:9},(_,i)=>cell(birds.find(s=>s.state==='pen'&&s.x===i%3&&s.y===Math.floor(i/3)))))}
+function blocked(s){let [dx,dy]=steps[s.dir],x=s.x+dx,y=s.y+dy;while(x>=0&&y>=0&&x<3&&y<3){if(birds.some(o=>o.state==='pen'&&o.x===x&&o.y===y))return true;x+=dx;y+=dy}return false}
+function launch(s){if(s.state!=='waiting'&&s.state!=='pen')return;if(s.state==='pen'&&blocked(s)){$('msg').textContent='Another bird blocks that arrow. Clear its path first.';return}let slot=slots.indexOf(s);if(slot<0)slot=slots.indexOf(null);if(slot<0)return;slots[slot]=s;s.state='lap';laps.push({s,start:performance.now(),next:0,flights:[],lane:slot});$('msg').textContent=names[s.c]+' peacock is collecting feathers.';ui()}
+function ray(k){const i=k%9;return [[i,0,0,1],[8,i,-1,0],[8-i,8,0,-1],[0,8-i,1,0]][Math.floor(k/9)]}
+function collect(lap,k,t){const s=lap.s;let [x,y,dx,dy]=ray(k);while(x>=0&&y>=0&&x<9&&y<9){if(feathers[y][x]!=='.'){if(feathers[y][x]===s.c){feathers[y][x]='.';lap.flights.push({x,y,t})}return}x+=dx;y+=dy}}
+function update(t){
+ for(const lap of [...laps]){
+   const s=lap.s;
+   while(lap.next<36 && lap.start+lap.next*150<=t){
+     collect(lap,lap.next,lap.start+lap.next*150);lap.next++;
+   }
+   while(lap.flights.length && t-lap.flights[0].t>=320){
+     const feather=lap.flights.shift();s.amount++;s.landed=feather.t+320;if(t-s.landed<90)arrivalSound(s);
+     if(s.amount===s.goal){s.opened=feather.t+320;$('msg').textContent=names[s.c]+' tail complete!'}
+   }
+   if(t-lap.start<5400 || lap.flights.length)continue;
+   laps.splice(laps.indexOf(lap),1);
+   if(s.amount===s.goal){s.state='display';slots[slots.indexOf(s)]=null}
+   else{s.state='waiting';$('msg').textContent=names[s.c]+' peacock is waiting. Tap it for another lap when its color is exposed.'}
+   if(birds.every(b=>b.state==='display'))$('msg').textContent='Every tail is open. The flock is complete!';
+   ui();
+ }
+}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function track(k){let [x,y,dx,dy]=ray(k%36);return [84+x*24-dx*34,48+y*24-dy*31]}
+function oval(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,r,0,Math.PI*2);ctx.fill()}
+function plume(x,y,angle,length,c){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ ctx.strokeStyle='#987e54';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-length);ctx.stroke();
+ oval(0,-length*.7,length*.15,length*.36,0,c);
+ oval(0,-length*.85,length*.093,length*.13,0,'#ffdf96');
+ oval(0,-length*.86,length*.056,length*.08,0,'#215369');ctx.restore()
+}
+function bird(s,x,y,t,scale){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ const open=s.opened===undefined?0:Math.min(1,Math.max(0,(t-s.opened)/850));
+ const ease=1-(1-open)**3+.10*Math.sin(Math.PI*open*2)*(1-open);
+ const age=t-(s.landed??-10000),snap=age>=0&&age<200?Math.sin(Math.PI*age/200):0;
+ if(open>0&&open<1){ctx.save();ctx.globalAlpha=.7*(1-open);
+ for(let j=0;j<7;j++){let angle=(j-3)*.39,r=18+open*23;dot(Math.sin(angle)*r,-Math.cos(angle)*r,1.7,'#ffdd80')}ctx.restore()}
+ // Each landed feather gets one position in the train. Rotate the whole train upright as it fans.
+ for(let i=0;i<s.amount;i++){
+   const p=s.goal===1?0:i/(s.goal-1)*2-1;
+   plume(-3,1,-1.22*(1-ease)+p*(.20+1.02*ease),21+ease*8-3*Math.abs(p)+(i===s.amount-1?5*snap:0),colors[s.c])
+ }
+ oval(0,2,9,6,-.15,'#20576c');oval(6,-4,3.3,8,.21,'#246b79');
+ dot(7,-11,4.3,colors[s.c]);dot(8.7,-11.8,1.1,'#182d36');
+ ctx.fillStyle='#bd8c42';ctx.beginPath();ctx.moveTo(10,-11);ctx.lineTo(15,-9.8);ctx.lineTo(10,-8.7);ctx.fill();
+ for(let i=-1;i<=1;i++){ctx.strokeStyle='#235466';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(6,-14);ctx.lineTo(6+i*2,-18);ctx.stroke();dot(6+i*2,-18,1,colors[s.c])}
+ ctx.restore()
+}
+function paint(t){
+ ctx.clearRect(0,0,360,388);ctx.save();ctx.translate(14,28);ctx.scale(.92,.92);ctx.lineWidth=4;ctx.strokeStyle='#acbda7';ctx.beginPath();for(let k=0;k<=36;k++){const p=track(k);if(k)ctx.lineTo(...p);else ctx.moveTo(...p)}ctx.stroke();
+ feathers.forEach((row,y)=>row.forEach((c,x)=>{if(c!=='.')plume(84+x*24,58+y*24,.28,19,colors[c])}));
+ for(const lap of laps){
+   const u=Math.min(35.999,Math.max(0,(t-lap.start)/150)),k=Math.floor(u),p=track(k),q=track(k+1),f=u-k;
+   const x=p[0]+(q[0]-p[0])*f,y=p[1]+(q[1]-p[1])*f+lap.lane*2;
+   bird(lap.s,x,y,t,.85);
+   for(const feather of lap.flights){const a=Math.max(0,Math.min(1,(t-feather.t)/320));plume((84+24*feather.x)*(1-a)+(x-6)*a,(48+24*feather.y)*(1-a)+y*a-15*Math.sin(Math.PI*a),.28-a,15,colors[lap.s.c])}
+ }
+ ctx.restore();ctx.fillStyle='#244f50';ctx.beginPath();ctx.roundRect(9,292,342,86,16);ctx.fill();
+ birds.forEach((s,i)=>{let x=52+85*i;oval(x,354,28,4,0,'#193f41');if(s.state==='display')bird(s,x,345,t,1.28);else dot(x,350,3,colors[s.c])});
+}
+function frame(t){update(t);paint(t);requestAnimationFrame(frame)}
+$('reset').onclick=reset;reset();requestAnimationFrame(frame);
+</script></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patch Parade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#264438;color:#342d26;font:16px system-ui}main{width:min(100%,440px);padding:20px;background:#f6edd9;border-radius:22px}header,section{display:flex;align-items:center;justify-content:space-between}h1{font:italic bold 36px Georgia;margin:3px 0 8px}small,h2{font-size:11px;letter-spacing:1.6px;text-transform:uppercase}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #ab9777;border-radius:12px;background:#fff9ea;padding:9px 14px}button:focus-visible{outline:3px solid #37684c}canvas{width:100%;display:block;background:#fdf5e4;border-radius:16px}.choices{display:flex;gap:8px}.order{flex:1;background:#384f42;color:white;font-weight:700;border:0;padding:13px}.order:disabled{cursor:default;background:#ded3bc;color:#554e41}p{min-height:38px;font-size:14px;line-height:1.4;margin:12px 0 0}
+</style><main><header><div><small>Stitch sampler · 01</small><h1>Patch Parade</h1></div><button id="reset">Replay</button></header><canvas id="board" width="800" height="820" aria-label="Black stitch pinning red yarn above the waiting strawberry patch"></canvas><section><h2>Patch orders</h2><small id="slots"></small></section><div class="choices"><button class="order" id="bug">🐞 Ladybug · black</button><button class="order" id="cherry">🍒 Cherry · red</button></div><p id="status" aria-live="polite"></p></main><script>
+const board=document.getElementById('board'),ctx=board.getContext('2d');ctx.scale(2,2);
+const red='#ca4146',black='#303536',green='#56814e';
+const phaseTimes=[1800,2600,2000],bug=document.getElementById('bug');
+let phase,started;
+function setPhase(n,t){
+ phase=n;started=t;bug.disabled=n!==0;
+ const cherry=document.getElementById('cherry');
+ cherry.disabled=n!==0;
+ bug.textContent='🐞 Ladybug · black';
+ cherry.textContent='🍒 Cherry · red';
+ document.getElementById('slots').textContent=n===0?'1 free stand':n===3?'2 free stands':'No free stands';
+ document.getElementById('status').textContent=[
+ 'One stand is free. Which patch can use the thread holding the strawberry’s red yarn?',
+ 'The ladybug is sewing its black spots. Watch the stitch lift.',
+ 'The red strand is free! The strawberry is sewing itself.',
+ 'Both patches complete. The stands are free for the next orders.',
+ 'The strawberry stitches its leaves while the ladybug fills its red wings.',
+ 'Both fruit patches need the trapped red yarn. Replay to try the other patch.'
+ ][n];
+}
+function update(t){
+ const next={1:2,2:4,4:3},duration={1:phaseTimes[0],2:phaseTimes[1],4:phaseTimes[2]};
+ while(duration[phase] && t-started>=duration[phase])setPhase(next[phase],started+duration[phase]);
+ return Math.min(1,(t-started)/(duration[phase]||1));
+}
+const clamp=n=>Math.max(0,Math.min(1,n));
+function path(d,col,w,dash=[]){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dash);ctx.stroke(new Path2D(d));ctx.restore()}
+function label(s,x,y,size=12){ctx.fillStyle='#574735';ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.fillText(s,x,y)}
+function rows(x,y,widths,gap){const p=[];widths.forEach((w,i)=>{const dir=i%2?-1:1;p.push([x-dir*w,y+i*gap],[x+dir*w,y+i*gap])});return p}
+function thread(points,col,width,from=0,to=1){
+ const seg=points.slice(1).map(([x,y],i)=>Math.hypot(x-points[i][0],y-points[i][1])),len=seg.reduce((a,b)=>a+b,0);
+ let dist=0,tip=points[0];for(let i=0;i<seg.length;i++){let a=clamp((from*len-dist)/seg[i]),b=clamp((to*len-dist)/seg[i]);const [x,y]=points[i],[u,v]=points[i+1];if(b>a){tip=[x+(u-x)*b,y+(v-y)*b];path('M'+[x+(u-x)*a,y+(v-y)*a]+' L'+tip,col,width)}dist+=seg[i]}return tip;
+}
+function draw(t){
+ const u=update(t),spots=phase===1?u:phase===0||phase===5?0:1,berry=phase===2?u:phase===3||phase===4?1:0,finish=phase===4?u:phase===3?1:0;
+ ctx.clearRect(0,0,400,410);
+ ctx.fillStyle='#b5895e';ctx.beginPath();ctx.roundRect(12,12,376,218,25);ctx.fill();
+ ctx.fillStyle='#fff3d9';ctx.beginPath();ctx.roundRect(22,22,356,198,18);ctx.fill();
+ for(let i=28;i<375;i+=7)path('M'+i+' 25v190','#eadcc1',.6);
+ for(let i=29;i<215;i+=7)path('M26 '+i+'h346','#eadcc1',.6);
+ const source=rows(181,91,[79,87,89,87,80],15);
+ thread(source,red,8,(berry*0.70+finish*.30),1);
+ thread([[230,73],[254,53],[278,70],[302,47]],green,7,finish,1);
+ const pin=[[176,72],[182,83],[188,92],[194,103],[202,111]];
+ thread(pin,black,9,spots,1);
+ if(phase<=1||phase===5){label('PINNING STITCH',118,52,10);path('M144 57L171 70','#807660',1)}
+ if(!phase||phase===5){path('M102 91 Q82 '+(96+Math.sin(t/180)*4)+' 73 110',red,6)}
+ label(phase===3?'Finished patches':'Embroidery stands',200,260,15);
+ ctx.save();ctx.translate(75,0);
+ for(let i=0;i<2;i++){if(phase===3)continue;ctx.fillStyle='#ddc9a4';ctx.beginPath();ctx.roundRect(8+i*125,282,72,81,13);ctx.fill();ctx.strokeStyle='#ae9978';ctx.stroke();if(i>1||i===1&&!phase)label('·',44+i*125,327,18)}
+ const strawberry=rows(44,308,[12,18,20,17,13,8,3],4);
+ thread(strawberry,'#f7eedc',4);let tip=thread(strawberry,red,4,0,berry);
+ const leaves=[[30,303],[43,309],[38,297],[45,307],[55,297],[50,306],[60,303]];
+ thread(leaves,'#f7eedc',4);thread(leaves,green,4,0,finish);
+ ctx.restore();ctx.save();ctx.translate(123,0);
+ if(phase===5){
+ for(const x of [110,132]){ctx.beginPath();ctx.arc(x,323,9,0,Math.PI*2);ctx.strokeStyle='#a88575';ctx.lineWidth=2;ctx.stroke()}path('M110 314 Q120 310 123 300 Q130 305 132 314',green,3);
+ }else if(phase){
+ const wings=rows(121,309,[10,15,18,18,14,8],5);
+ thread(wings,'#f7eedc',5);thread(wings,red,5,0,finish);
+ for(let i=0;i<4;i++){const x=111+(i%2)*17,y=317+Math.floor(i/2)*10;ctx.fillStyle=black;ctx.beginPath();ctx.arc(x,y,3.6*clamp(spots*4-i),0,7);ctx.fill()}
+ path('M121 309v23',black,2);ctx.fillStyle=black;ctx.beginPath();ctx.arc(121,305,6,0,7);ctx.fill();
+ }
+ ctx.restore();
+ if(phase===1||phase===2||phase===4){
+ const color=phase===1?black:phase===2?red:green;
+ const start=phase===1?[188,92]:phase===2?[102,91]:[264,58],end=phase===1?[243,318]:phase===2?[tip[0]+75,tip[1]]:[119,303];
+ path('M'+start+' C'+(67+8*Math.sin(t/150))+' 221, 54 246, '+end,color,2.5,[6,3]);
+ if(phase===4)path('M245 153 Q195 236 244 318',red,2,[6,3]);
+ }
+ label('Strawberry',119,382,12);label(phase===5?'Cherry':phase?'Ladybug':'Free stand',244,382,12);
+
+ requestAnimationFrame(draw);
+}
+document.getElementById('cherry').onclick=()=>{if(!phase)setPhase(5,performance.now())};
+bug.onclick=()=>{if(!phase)setPhase(1,performance.now())};document.getElementById('reset').onclick=()=>setPhase(0,performance.now());
+setPhase(0,performance.now());requestAnimationFrame(draw);
+</script></html>

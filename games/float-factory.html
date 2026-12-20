@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Float Factory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#173e45;color:#263a41;font:16px system-ui}main{width:min(100%,450px);padding:20px;background:#fff2db;border-radius:22px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font:italic bold 34px Georgia;margin:2px 0 10px}small{letter-spacing:2px;font-size:10px;font-weight:800}button{cursor:pointer;border:1px solid #887b69;border-radius:12px;padding:9px 12px;background:#fff8ea;color:inherit;font:inherit}button:focus-visible{outline:3px solid #005ca7}canvas{width:100%;display:block;border-radius:14px;touch-action:manipulation}footer{margin-top:12px}#pump{background:#246a94;color:white;font-weight:700;flex:1}#pump:disabled{opacity:.67}p{min-height:38px;margin:10px 0 0;font-size:14px}
+#gold{background:#f5ce68;flex:1}#blue{background:#b2dcef;flex:1}#bay{width:100%;margin-top:8px;background:#fae7b4}button:disabled{opacity:.55}</style><main><header><div><small>PARADE WORKSHOP · 01</small><h1>Float Factory</h1></div><button id="replay">Replay</button></header><canvas id="stage" width="800" height="820" aria-label="Dragon balloon, pump trolley track and waiting bay"></canvas><footer><button id="gold">Send gold trolley</button><button id="blue">Send blue trolley</button></footer><button id="bay" hidden></button><p id="msg" aria-live="polite"></p></main>
+<script>
+const $=id=>document.getElementById(id),g=$('stage').getContext('2d');g.scale(2,2);
+const clamp=n=>Math.max(0,Math.min(1,n)),smooth=n=>{let q=clamp(n);return q*q*(3-2*q)};
+function line(d,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D(d))}
+function fill(d,c){g.fillStyle=c;g.fill(new Path2D(d))}
+function ellipse(x,y,rx,ry,c){g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=c;g.fill()}
+function grad(x,y,a,b,h){let z=g.createLinearGradient(x,y,x,y+h);z.addColorStop(0,a);z.addColorStop(1,b);return z}
+function horn(x,y,u,mirror){g.save();g.translate(x,y);g.scale(mirror*(.78+.22*u),.14+.86*u);fill('M-12 0 Q-16 -22 7 -48 Q8 -25 17 -6 Q12 5 -12 0',grad(0,-48,'#fff2a0','#e3a033',54));line('M-7 -9 Q0 -4 9 -7','#c68e40',1.5);g.restore()}
+const lapTime=5800, blue='#529ccc',gold='#eab63d';
+const stops=[{color:'gold',x:91,y:170,at:.13},{color:'blue',x:140,y:133,at:.36},{color:'blue',x:245,y:122,at:.49},{color:'gold',x:153,y:264,at:.83,hidden:true},{color:'gold',x:182,y:254,at:.91,hidden:true}];
+let active,loads,wingAt,used,flights,waiting,finished;
+function reset(){active=null;loads={blue:0,gold:0};wingAt=null;used=new Set();flights=[];waiting=false;finished=false;
+ $('msg').textContent='One gold valve is clear. Two are under the wing. Choose a trolley.';controls()}
+function controls(){
+ $('blue').disabled=!!active||loads.blue===2;
+ $('gold').disabled=!!active||waiting||loads.gold===3;
+ $('bay').hidden=!waiting;$('bay').disabled=!!active||wingAt===null;
+ $('bay').textContent=wingAt===null?'Waiting bay · Gold 1/3 · Wing down':'Waiting bay · Gold 1/3 · Tap to relaunch';
+}
+function send(color){
+ if(active||finished||color==='blue'&&loads.blue===2||color==='gold'&&waiting&&wingAt===null)return;
+ waiting=false;active={color,start:performance.now(),next:0};if(color==='blue'&&loads.gold===1)waiting=true;
+ $('msg').textContent=color==='blue'?'Collect blue puffs to lift the wing.':'Watch which gold valves the trolley can reach.';
+ controls();
+}
+function advance(t){
+ if(!active)return;
+ let u=(t-active.start)/lapTime;
+ while(active.next<stops.length&&stops[active.next].at<=u){
+   const i=active.next++,v=stops[i];if(v.color!==active.color||used.has(i)||v.hidden&&wingAt===null)continue;
+   used.add(i);flights.push({v,time:active.start+v.at*lapTime});
+ }
+ for(const f of flights){if(!f.delivered&&t-f.time>=360){f.delivered=true;loads[f.v.color]++;
+ if(f.v.color==='blue'&&loads.blue===2){wingAt=f.time+360;$('msg').textContent='Wing lifting! Two gold valves are revealed.'}
+ }}
+ if(u>=1&&flights.every(f=>f.delivered)){
+   const c=active.color;active=null;
+   if(c==='gold'&&loads.gold<3){waiting=true;$('msg').textContent='Gold parked with 1 of 3 puffs. Send blue to uncover the other two valves.'}
+   else if(c==='blue')$('msg').textContent=waiting?'Wing up! Tap the waiting gold trolley.':'All three gold valves are clear. Send gold now.';
+   else{finished=true;$('msg').textContent='Both horns full. Float ready for the parade!'}
+   controls();
+ }
+}
+function point(u){
+ const corners=[[45,316],[45,91],[350,91],[350,316],[45,316]];
+ const a=Math.min(3,Math.floor(clamp(u)*4)),v=clamp(u)*4-a;
+ return corners[a].map((p,i)=>p+(corners[a+1][i]-p)*v)
+}
+function textAt(s,x,y,size=12){g.font='bold '+size+'px system-ui';g.fillStyle='#364a49';g.fillText(s,x,y)}
+function render(t){
+ advance(t);g.fillStyle='#efe2c7';g.fillRect(0,0,400,410);
+ for(let x=0;x<400;x+=22)line('M'+x+' 0v410','#e5d6b9',.7);
+ for(let y=0;y<410;y+=22)line('M0 '+y+'h400','#e5d6b9',.7);
+ const lift=wingAt===null?0:smooth((t-wingAt)/650);
+ textAt('HORN AIR   '+loads.gold+' / 3',22,37,15);textAt('WING   '+loads.blue+' / 2',280,37,13);
+ line('M45 316V91H350V316Z','#8e7961',9);line('M45 316V91H350V316Z','#c7b496',4);
+ ellipse(213,271,103,13,'#c7b795');
+ fill('M191 240 Q96 276 72 203 Q63 239 99 263 Q145 287 196 262Z','#70ae90');
+ fill('M120 236 Q127 173 209 181 Q263 189 252 148 Q239 99 271 103 Q294 96 307 120 Q326 124 336 131 Q344 150 319 155 L294 155 Q280 177 293 204 Q314 273 217 278 Q143 280 120 236Z',grad(0,105,'#abdba9','#528b73',173));
+ ellipse(285,127,6,7,'#fff2d7');ellipse(287,127,3,4,'#304347');line('M311 145q10 4 17 -1','#4f796b',2);
+ const hornLevel=flights.filter(f=>f.v.color==='gold').reduce((sum,f)=>sum+smooth((t-f.time-240)/560),0);
+ horn(259,109,clamp(hornLevel/1.5),-1);horn(279,105,clamp((hornLevel-1.5)/1.5),1);
+ stops.forEach((v,i)=>{ellipse(v.x,v.y,9,9,'#645b4d');ellipse(v.x,v.y,6.5,6.5,used.has(i)?'#bdb497':v.color==='blue'?blue:gold);if(!used.has(i))ellipse(v.x-1,v.y-1,2.5,2.5,'#fff5cb')});
+ const h=lift*102+(wingAt===null?loads.blue*5:0);
+ let wing='M223 200 Q185 '+(197-h*.5)+' 128 '+(223-h)+' Q111 '+(242-h)+' 129 '+(278-h)+' Q151 '+(263-h)+' 168 '+(279-h)+' Q185 '+(260-h)+' 197 '+(267-h)+' Q209 238 228 217Z';
+ fill(wing,grad(0,132,'#a8e0f0','#488bbd',145));line(wing,'#407599',2);line('M217 209 Q165 '+(223-h*.5)+' 131 '+(271-h),'#bfe6ef',2);
+ if(active){
+ const [x,y]=point((t-active.start)/lapTime),c=active.color==='gold'?gold:blue;
+ g.fillStyle=c;g.fillRect(x-14,y-9,28,16);ellipse(x-8,y+8,4,4,'#434746');ellipse(x+8,y+8,4,4,'#434746');
+ textAt(String(loads[active.color]),x-4,y+3);
+ }
+ for(const f of flights){let u=(t-f.time)/360;if(u<0||u>1)continue;const [x,y]=point(f.v.at);
+ ellipse(f.v.x+(x-f.v.x)*u,f.v.y+(y-f.v.y)*u-18*Math.sin(u*Math.PI),5,5,'#fff4b1')}
+ textAt(finished?'PARADE READY':waiting?'WAITING BAY   ·   GOLD  1 / 3':'WAITING BAY',24,375,14);
+ if(waiting){g.fillStyle=gold;g.fillRect(284,353,36,19);ellipse(290,375,5,5,'#484542');ellipse(315,375,5,5,'#484542')}
+}
+$('gold').onclick=()=>send('gold');$('blue').onclick=()=>send('blue');$('bay').onclick=()=>send('gold');$('replay').onclick=reset;
+function frame(t){render(t);requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
+</script></html>

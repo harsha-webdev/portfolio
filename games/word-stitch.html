@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#184b4c">
+<title>Word Stitch</title>
+<style>
+:root{color-scheme:light;--teal:#184b4c;--cream:#f7e1b9;--ink:#392015;--mint:#d4e8db;--gold:#d89b3e}
+*{box-sizing:border-box}
+body{margin:0;display:grid;background:radial-gradient(ellipse at 50% 5%,#356867,#102e35 68%,#091f26);font-family:system-ui,sans-serif;color:var(--mint)}
+main{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse at 48% 25%,#84a09528,transparent 68%),
+  repeating-linear-gradient(0deg,#c1e7d00f 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,#061f2624 0 1px,transparent 1px 4px),#1a484b;
+  box-shadow:0 0 48px #071b25bc}
+header{position:relative;z-index:5;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:9px;background:
+  repeating-linear-gradient(-18deg,#ba784913 0 1px,transparent 1px 5px),
+  linear-gradient(150deg,#fff1d3,#edd0a0);
+  color:var(--ink);box-shadow:0 2px #a77a4f,0 4px 10px #081e2c7d}
+h1{margin:0;font:700 24px/1.1 Georgia,serif;letter-spacing:-.035em}
+#clue{margin:0;padding:5px 10px;min-width:56px;white-space:nowrap;text-align:center;font:700 14px/1 Georgia,serif;border:1px solid #947c4f;border-radius:30px;background:#d8d2a7;box-shadow:inset 0 2px 3px #7f704344,0 1px #ffebc7}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #fce2a2;outline-offset:2px}
+#clue.complete{background:#ecc37f;border-color:#a57745}
+#restart{display:grid;place-items:center;padding:0;font-size:24px;font-weight:700;line-height:1;border-radius:50%;border:1px solid #b78650;background:linear-gradient(#ffe4ae,#e9b978);color:#472814;box-shadow:0 2px 3px #7a4b33aa,inset 0 0 0 2px #ffefc07f}
+#restart:focus-visible{outline-color:#315350}
+figure{position:relative;margin:0;}
+.stage{z-index:1;aspect-ratio:1;position:relative}
+#hoop,#scene{width:100%;height:100%;display:block}
+#scene{position:absolute;inset:0;pointer-events:none}
+.stage{filter:drop-shadow(0 6px 5px #061921a3)}
+.hardware{position:absolute;z-index:2;top:2.4%;left:39%;right:39%;height:6.4%;pointer-events:none;filter:drop-shadow(1px 2px 2px #3420159c)}
+.hardware::before,.hardware::after,.hardware i::before,.hardware i::after{position:absolute;content:"";background:linear-gradient(180deg,#c08b38 0%,#eebc63 13%,#fff1a6 35%,#c68c32 54%,#80521e 88%,#bf8640);border:1px solid #7a501d92}
+.hardware::before{inset:18% 4% 39%;border-radius:20%;background:repeating-linear-gradient(83deg,#60361548 0 1px,#ffe89450 2px 3px,transparent 3px 5px),linear-gradient(#9b631f,#ffe491 43%,#a46c29 72%,#6e4319)}
+.hardware::after{inset:10% 80% 28% 0;border-radius:25%}
+.hardware i::before{inset:10% 0 28% 76%;border-radius:22%;background:repeating-linear-gradient(45deg,#51330c49 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#fff1aa6e 0 1px,transparent 1px 3px),linear-gradient(#af7730,#ffe082 43%,#b07829 67%,#6e4319)}
+.hardware i::after{inset:9% 54% 3% 35%;border-radius:16%;box-shadow:18px 0 0 -1px #d8a54d,18px 0 1px #573a1bcf}
+#travel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.sprig{position:absolute;z-index:1;right:-15px;top:16%;width:63px;height:46px;transform:rotate(-20deg);pointer-events:none}
+.sprig::before,.sprig::after{content:"";position:absolute;width:65%;height:38%;right:18%;top:8%;border-radius:100% 0 100% 0;background:linear-gradient(156deg,#99a65b,#5d783e 45%,#455a31 48%,#748942 50%,#385336 78%);box-shadow:0 4px 6px #0721208c}
+.sprig::after{top:43%;right:12%;transform:rotate(-27deg)}
+.entry{position:relative;z-index:5;display:flex;align-items:center;justify-content:center;gap:6px}
+#word,#stitch{min-height:29px;padding:4px 13px;background:linear-gradient(#ffedc5,#eac797);color:var(--ink);border:1px solid #a87749;border-radius:999px;box-shadow:0 2px 3px #071f2592,inset 0 0 0 1px #ffeaca;font:700 15px/1.2 Georgia,serif}
+#word{min-width:94px;display:grid;place-items:center;letter-spacing:.11em}
+#stitch{font-size:12px}
+#stitch:disabled{display:none}
+#board{position:relative;margin:0 auto;display:grid;grid-template-columns:repeat(var(--columns,7),minmax(0,1fr));gap:clamp(2px,.8vw,5px);padding:6px;border:3px solid #4f8580;border-radius:17px;touch-action:none;user-select:none;background:
+  radial-gradient(ellipse at 53% 66%,#8db6a125,transparent 65%),
+  repeating-linear-gradient(0deg,#ccedd512 0 1px,transparent 1px 4px),
+  repeating-linear-gradient(90deg,#051f2429 0 1px,transparent 1px 3px),#235654;
+  box-shadow:inset 0 2px 2px #a3c9a368,inset 0 0 8px 2px #0a2e33,0 4px 0 #0b353a,0 7px 11px #08262ec7}
+#thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.tile{position:relative;aspect-ratio:1;height:auto;border:0;border-radius:50%;background:transparent;color:#382011;font:700 20px/1 Georgia,serif;padding:0;overflow:visible}
+.bobbin{position:absolute;inset:3%;pointer-events:none}
+.cap b{font:inherit}
+.wool-exit{position:absolute;left:53%;top:78%;width:0;height:0}
+.tile.hinted .cap{outline:2px solid #ffe188;box-shadow:0 0 9px #fce59a95,inset 0 0 0 2px #ffdf9eb0}
+.bobbin::before,.bobbin::after{content:"";position:absolute;pointer-events:none}
+.bobbin::before{inset:12% 4% 0;border-radius:50%;background:linear-gradient(156deg,#d19a5c,#a76435 74%,#693c27);box-shadow:0 3px 4px #081f209e}
+.bobbin::after{left:var(--wool-inset,10%);right:var(--wool-inset,10%);bottom:var(--wool-bottom,4%);height:calc(76% * var(--wool-left,1));border-radius:50%;background:
+  linear-gradient(116deg,#ffffff2c,transparent 42%,#2f1e244f),
+  repeating-linear-gradient(-12deg,transparent 0 2px,#fff7dd42 2px 3px,#1f121c36 3px 4px,transparent 4px 5px),var(--fiber,#bd725d);
+  box-shadow:inset 0 1px 2px #ffffff30,inset 0 -2px 3px #402d2e64;opacity:var(--wool-opacity,1)}
+.cap{position:absolute;z-index:2;pointer-events:none;display:grid;place-items:center;top:0;left:5%;right:5%;height:84%;border-radius:50%;border:1px solid #d39858;border-bottom:2px solid #a7733f;background:
+  repeating-radial-gradient(ellipse at 24% -160%,#995e2b1f 0 1px,#ffedba1c 1px 3px,transparent 3px 6px),
+  radial-gradient(ellipse at 34% 15%,#ffe3a9,#e9b777 75%,#d79d5d);
+  box-shadow:inset 0 0 0 2px #ffe7b295,0 1px 3px #49301f68;text-shadow:0 1px #ffe7bd}
+.tile.selected .cap,.tile.unwinding .cap{background:radial-gradient(ellipse at 35% 20%,#fff0c7,#efb65d 82%,#e6a042);border-color:#bf7a26;box-shadow:inset 0 0 0 2px #ffe7a2,0 0 6px #d898568a}
+.tile.unwinding .bobbin::after{background-position:0 0,0 var(--wool-turn,0px),0 0}
+.tile.empty .bobbin{visibility:hidden}
+.tile.empty::before{content:"";position:absolute;inset:8% 10%;border-radius:50%;background:#173e42;box-shadow:inset 1px 3px 5px #0a272cba,0 1px 1px #92b4a357;pointer-events:none}
+.tile.breaking .bobbin{animation:spool-break .25s ease-in forwards}
+.tile.reloading .bobbin{animation:spool-drop .27s ease-out both}
+@keyframes spool-break{20%{transform:rotate(-12deg) scale(1.07)}75%,100%{transform:rotate(40deg) scale(.15);opacity:0}}
+@keyframes spool-drop{0%{transform:translateY(-12px) scale(1.25);opacity:0}65%{transform:scale(.94)}100%{transform:scale(1)}}
+#progress{display:flex;flex-wrap:wrap;justify-content:center;padding:0;list-style:none}
+#progress li{font-size:11px;font-weight:700;color:#efe2c8;background:#21494a;border:1px solid #70938a;border-radius:40px}
+#progress button{padding:3px 7px;border:0;border-radius:inherit;background:transparent;color:inherit;font:inherit}
+#progress button[aria-pressed="true"]{background:#f1d49d;color:var(--ink)}
+#progress li.done{color:#ffecd0;background:#4d6250;border-color:#93a384}
+#progress button:disabled{cursor:default}
+#status{text-align:center;min-height:2.35em;margin:0;font-size:11px;color:#d9e7db}
+@media(prefers-reduced-motion:reduce){.tile.breaking .bobbin,.tile.reloading .bobbin{animation:none}}
+.campaign{position:relative;z-index:5;display:flex;align-items:center;gap:6px;min-height:30px;padding-top:5px}
+.campaign select,.campaign button,.campaign span{font-size:11px;font-weight:700;color:#f2e4c6;border:1px solid #78948a;border-radius:20px;background:#275154;padding:4px 7px}
+.campaign select{max-width:45%}
+.campaign button{margin-left:auto;background:#f0ce93;color:#352316;border-color:#c69e63}
+.campaign .milestone{background:#745940;color:#fff1c9;border-color:#d1ab79}
+main[data-chapter="2"]{background-color:#31554b}
+main[data-chapter="3"]{background-color:#293f55}
+
+/* Fit the two play surfaces to their available grid tracks, including browser chrome. */
+body{height:100vh;height:100dvh;min-height:0;overflow:hidden;place-items:center}
+main{
+  --edge-left:max(8px,env(safe-area-inset-left));
+  --edge-right:max(8px,env(safe-area-inset-right));
+  --entry:28px;--status:26px;
+  display:grid;grid-template-areas:"header" "campaign" "workbench";
+  grid-template-rows:auto auto minmax(0,1fr);
+  width:min(100%,500px);width:min(100%,500px,max(280px,69dvh));height:100%;min-height:0;
+  padding:env(safe-area-inset-top) var(--edge-right) max(6px,env(safe-area-inset-bottom)) var(--edge-left)
+}
+header{
+  grid-area:header;min-width:0;
+  margin-inline:calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+  padding:5px max(8px,var(--edge-right)) 5px max(12px,var(--edge-left))
+}
+h1{min-width:0;font-size:clamp(18px,5.6vw,30px)}
+#restart{height:32px;width:32px}
+.campaign{grid-area:campaign;min-height:30px;padding:3px 0}
+.campaign span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.campaign button{flex:none}
+.workbench{
+  grid-area:workbench;min-height:0;min-width:0;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"hoop" "entry" "board" "hints" "status";
+  grid-template-rows:minmax(0,var(--hoop-share,.79fr)) var(--entry) minmax(0,1fr) auto var(--status);
+  gap:3px
+}
+.workbench figure,.board-frame{
+  min-width:0;min-height:0;container-type:size;
+  display:grid;place-items:center
+}
+main[data-grid="10"]{--hoop-share:.58fr}
+.workbench figure{grid-area:hoop}
+.stage{width:min(94cqw,100cqh);margin:0}
+.entry{grid-area:entry;margin:0;min-height:0}
+#word,#stitch{min-height:26px;padding:3px 12px}
+.board-frame{grid-area:board}
+#board{
+  width:min(100cqw,100cqh);height:min(100cqw,100cqh);min-width:0;min-height:0;
+  container-type:inline-size;
+  grid-template-rows:repeat(var(--columns,7),minmax(0,1fr));
+  gap:2px;padding:4px;border-width:2px;border-radius:12px
+}
+.tile{aspect-ratio:auto;min-width:0;min-height:0;font-size:clamp(9px,calc(51cqw / var(--columns,7)),29px)}
+#progress{grid-area:hints;margin:3px 0 0;gap:3px}
+#progress li{line-height:1.05}
+#progress button{padding:4px 6px}
+#status{grid-area:status;min-height:0;line-height:13px;display:grid;place-items:start center}
+@media(max-height:610px){
+  main{--entry:25px;--status:24px}
+  #restart{height:29px;width:29px;font-size:20px}
+  header{padding-block:4px}
+  #word,#stitch{min-height:24px;padding-block:2px}
+  main{--hoop-share:.55fr}
+  main[data-grid="10"]{--hoop-share:.44fr}
+  .campaign{min-height:27px}
+  #progress button{padding:3px 5px}
+  #progress li,#status{font-size:10px}
+  #status{line-height:12px}
+}
+</style>
+</head>
+<body>
+<main aria-label="Word Stitch">
+<canvas id="travel" aria-hidden="true"></canvas>
+<header><h1>Koi Pond</h1><p id="clue" aria-label="0 of 13 sections stitched">0 / 13</p><button id="restart" type="button" aria-label="Restart" title="Restart">↶</button></header>
+<nav class="campaign" aria-label="Campaign">
+  <select id="level" aria-label="Level"></select>
+  <span id="levelMode"></span>
+  <button id="nextLevel" type="button" aria-label="Next level" hidden>Next →</button>
+</nav>
+<section class="workbench" aria-label="Embroidery and letter puzzle">
+<figure aria-label="Embroidery picture">
+<span class="sprig" aria-hidden="true"></span>
+<div class="stage"><canvas id="hoop" width="600" height="600" role="img" aria-label="An embroidery hoop with a koi pond design"></canvas><canvas id="scene" width="1100" height="1100" aria-hidden="true"></canvas><span class="hardware" aria-hidden="true"><i></i></span></div>
+</figure>
+<div class="entry"><output id="word" aria-label="Selected letters">···</output><button id="stitch" type="button" disabled>Stitch</button></div>
+<div class="board-frame"><div id="board" role="group" aria-label="7 by 7 letter board">
+<canvas id="thread" aria-hidden="true"></canvas>
+</div></div>
+
+<ul id="progress" aria-label="Stitch progress"></ul>
+<p id="status" role="status">Swipe a straight line, or tap letters and press Stitch. Tap a word for a hint.</p>
+</section>
+</main>
+<script>
+const canvas = document.querySelector('#hoop');
+const art = canvas.getContext('2d');
+const scene = document.querySelector('#scene');
+const travel = document.querySelector('#travel');
+const travelInk = travel.getContext('2d');
+const main = document.querySelector('main');
+const board = document.querySelector('#board');
+const thread = document.querySelector('#thread');
+const threadInk = thread.getContext('2d');
+const levels = [
+  {"title":"Koi Pond","rows":["ORIPPLE","BUDBODY","LOTUSOE","EFABTHW","AIIBOEA","FNLLNAV","SNREEDE"],"mode":0,"words":{"TAIL":"TAIL","FIN":"FIN","EYE":"EYE","LOTUS":"LOTUS","LEAF":"LEAF","REED":"REED","WAVE":"WAVE","STONE":"STONE","BUBBLE":"BUBBLE","HEAD":"HEAD","BODY":"BODY","RIPPLE":"RIPPLE","BUD":"BUD"}},
+  {"title":"Lotus Garden","rows":["DEWAVECE","ROCKESUN","CMPSTEMB","CBOPADDU","BLNGBLLD","EODDREED","EOGHEART","BMEBOFBI"],"mode":0,"words":{"BLOOM":"BLOOM","HEART":"HEART","STEM":"STEM","LEAF":"LEAF","PAD":"PAD","BUD":"BUD","POND":"POND","WAVE":"WAVE","DEW":"DEW","SUN":"SUN","REED":"REED","ROCK":"ROCK","BEE":"BEE"}},
+  {"title":"Butterfly Meadow","rows":["SUNDAISY","MHEADOTE","CFGOUTEB","PETALUMO","CEECDLWD","CLOUDIIY","LEAFUPNU","GRASSSGG"],"mode":0,"words":{"WING":"WING","PETAL":"PETAL","DOT":"DOT","BODY":"BODY","HEAD":"HEAD","FEELER":"FEELER","DAISY":"DAISY","STEM":"STEM","LEAF":"LEAF","TULIP":"TULIP","GRASS":"GRASS","CLOUD":"CLOUD","SUN":"SUN"}},
+  {"title":"Sakura Branch","rows":["TBIRDGFN","WUIGCPLU","IDBRLEOL","GMLAOTWE","HIOSUAEA","ISOSDLRF","LTMISUNU","LBRANCHG"],"mode":0,"words":{"BRANCH":"BRANCH","TWIG":"TWIG","BLOOM":"BLOOM","FLOWER":"FLOWER","PETAL":"PETAL","BUD":"BUD","LEAF":"LEAF","HILL":"HILL","CLOUD":"CLOUD","SUN":"SUN","BIRD":"BIRD","MIST":"MIST","GRASS":"GRASS"}},
+  {"title":"Dragonfly Pond","rows":["RLBBBTAT","SIIUOMEA","WTPLDESI","IEOPYCGL","NYDNLPLU","GEDOEEAD","WSUNISSD","MDREEDSR"],"mode":1,"words":{"WING":"WING","GLASS":"GLASS","BODY":"BODY","TAIL":"TAIL","EYES":"EYES","REEDS":"REEDS","LILYPAD":"LILYPAD","BUD":"BUD","RIPPLE":"RIPPLE","STONES":"STONES","CLOUD":"CLOUD","SUN":"SUN","DEW":"DEW"}},
+  {"title":"Honeybee Field","rows":["NACWINGM","PHFACEEA","TOLDAISY","RNLGCTTL","AESLRGEE","IYOIEAMA","LUPYMNSF","DEEOBUDS"],"mode":1,"words":{"HONEY":"HONEY","STRIPE":"STRIPE","WING":"WING","FACE":"FACE","EYE":"EYE","TRAIL":"TRAIL","DAISY":"DAISY","POLLEN":"POLLEN","STEM":"STEM","LEAF":"LEAF","BUD":"BUD","GRASS":"GRASS","CLOUD":"CLOUD"}},
+  {"title":"Tea Time","rows":["ABLOOMRD","SUGARNBR","HCSAUCER","CAOPLURM","HCNOOPRI","ILTDKOYN","PHRTLINT","STEAMEEM"],"mode":1,"words":{"SAUCER":"SAUCER","CUP":"CUP","TEA":"TEA","HANDLE":"HANDLE","STEAM":"STEAM","SPOON":"SPOON","COOKIE":"COOKIE","CHIPS":"CHIPS","MINT":"MINT","SUGAR":"SUGAR","BERRY":"BERRY","CLOTH":"CLOTH","BLOOM":"BLOOM"}},
+  {"title":"Mountain Dawn","rows":["OFRAPINE","RISNOWMS","CRIDGEPO","CESLAKEL","BLHDRSAM","EIOROCKB","IWRUMIST","SLEDDSUN"],"mode":1,"words":{"PEAK":"PEAK","SNOW":"SNOW","RIDGE":"RIDGE","SUN":"SUN","CLOUD":"CLOUD","MIST":"MIST","LAKE":"LAKE","PINE":"PINE","FIR":"FIR","ROCK":"ROCK","MEADOW":"MEADOW","BIRD":"BIRD","SHORE":"SHORE"}},
+  {"title":"Mushroom Grove","rows":["CLEAFCDB","ROCKNGAS","SBRSIRMP","TOELOAOO","AFLRLSST","LSELRSSS","KMTROYNR","STEMNDEW"],"mode":1,"words":{"CAP":"CAP","SPOTS":"SPOTS","STALK":"STALK","GILLS":"GILLS","SMALL":"SMALL","STEM":"STEM","FERN":"FERN","GRASS":"GRASS","MOSS":"MOSS","ROCK":"ROCK","BERRY":"BERRY","LEAF":"LEAF","DEW":"DEW"}},
+  {"title":"Turtle Lagoon","rows":["SRTTAILSE","RRRIPPLES","EDAPYLILN","PATTERNBO","PEBBLESBG","ILLEHSDUA","LMOSSOLBX","FGHEADEYE","NCREEDSSH"],"mode":2,"words":{"SHELL":"SHELL","HEXAGON":"HEXAGON","PATTERN":"PATTERN","HEAD":"HEAD","EYE":"EYE","FLIPPERS":"FLIPPERS","TAIL":"TAIL","RIPPLES":"RIPPLES","BUBBLES":"BUBBLES","PEBBLES":"PEBBLES","REEDS":"REEDS","LILYPAD":"LILYPAD","BLOSSOM":"BLOSSOM"}},
+  {"title":"Fox and Ferns","rows":["GSANOSEUC","NSYRREBEN","TODETLAEN","EMOFOZURI","NCBMOZCES","LIATLUHEE","OTBFMMENY","NARMETSLE","SBUBMTTIP"],"mode":2,"words":{"BODY":"BODY","CHEST":"CHEST","TAIL":"TAIL","TIP":"TIP","FACE":"FACE","EARS":"EARS","MUZZLE":"MUZZLE","EYES":"EYES","NOSE":"NOSE","FERN":"FERN","MOSS":"MOSS","BERRY":"BERRY","MOON":"MOON"}},
+  {"title":"Moonlit Owl","rows":["CUITRLMCC","YLLEBCRSC","MOONFAOIO","UUTUTAHCG","LIDSDSCLE","DEYESKNEO","ISADSAAAG","RRBOOERFM","RWINGBBGI"],"mode":2,"words":{"BODY":"BODY","BELLY":"BELLY","FACE":"FACE","EYES":"EYES","BEAK":"BEAK","WING":"WING","EAR":"EAR","BRANCH":"BRANCH","LEAF":"LEAF","MOON":"MOON","STAR":"STAR","CLOUD":"CLOUD","GRASS":"GRASS"}},
+  {"title":"Jellyfish Reef","rows":["TIPTLFGGG","IULLMLIRN","ILEIARMST","UBKROCKLH","IEODFSNAB","WCYNHCBBE","OOSELBBUB","NMLTSTARG","ILRGEBSLM"],"mode":2,"words":{"BELL":"BELL","GLOW":"GLOW","EYES":"EYES","ARMS":"ARMS","TENDRIL":"TENDRIL","CORAL":"CORAL","KELP":"KELP","BUBBLES":"BUBBLES","SHELL":"SHELL","ROCK":"ROCK","STAR":"STAR","FOAM":"FOAM","FISH":"FISH"}},
+  {"title":"Paper Crane","rows":["TGGWINGBO","ELMFDNUTM","TNSAOECSK","IONEELYAA","THALBUDEE","CDINMOOLB","NANLEIBEM","TDUOLCSGR","EADLDLKTB"],"mode":2,"words":{"WING":"WING","FOLD":"FOLD","BODY":"BODY","NECK":"NECK","BEAK":"BEAK","TAIL":"TAIL","SUN":"SUN","CLOUD":"CLOUD","BLOOM":"BLOOM","LEAF":"LEAF","MIST":"MIST","HILL":"HILL","BUD":"BUD"}},
+  {"title":"Moon Rabbit","rows":["REWOLFDLIW","MGAENATAGM","WONROCHANR","OEOSSEGRIL","DUENETIUNL","AYBCBALMII","ECLOVERCLD","MRTLRSALRE","LUNIELTMAC","PAWSDBSEER"],"mode":2,"words":{"MOONBEAM":"MOONBEAM","STARLIGHT":"STARLIGHT","EARS":"EARS","EARLINING":"EARLINING","FACE":"FACE","EYES":"EYES","NOSE":"NOSE","BELLY":"BELLY","TAIL":"TAIL","PAWS":"PAWS","CLOVER":"CLOVER","WILDFLOWER":"WILDFLOWER","MEADOW":"MEADOW"}}
+];
+const levelPicker = document.querySelector('#level');
+const levelMode = document.querySelector('#levelMode');
+const nextLevel = document.querySelector('#nextLevel');
+const heading = document.querySelector('h1');
+const progress = document.querySelector('#progress');
+const saveKey = 'word-stitch-campaign-v1';
+const fiberColors = ['#e7d5ad','#b97c83','#9db6a9','#85934b','#c85c3b','#a9c4ae'];
+let tiles = [];
+let bobbins = [];
+let columns = 7;
+let currentLevel = 1;
+let unlockedLevel = 1;
+let directions = [];
+let hintCount = 2;
+let instructions = '';
+let goalsUI = new Map();
+const stitch = document.querySelector('#stitch');
+const word = document.querySelector('#word');
+const status = document.querySelector('#status');
+const clue = document.querySelector('#clue');
+const dorsal = new Path2D('M191 174 C221 152 251 158 272 165 C278 179 262 188 243 184 C225 181 221 198 198 204 C188 202 185 188 191 174 Z');
+const koiGoals = {
+  TAIL: {
+    label: 'Tail', top: 347, bottom: 493, colors: ['#8e311c', '#bf4425', '#d36546', '#ed8f65'],
+    path: new Path2D('M346 374 C374 390 434 379 477 347 C477 401 430 428 394 431 C426 449 448 474 449 492 C397 493 366 464 348 433 C334 455 306 463 285 454 C319 439 333 408 346 374 Z')
+  },
+  FIN: {
+    label: 'Fin', top: 256, bottom: 354, colors: ['#98601e', '#c28a2a', '#e4ab40', '#f5c770'],
+    path: new Path2D('M248 256 C259 283 247 326 189 353 C184 308 210 280 248 256 Z')
+  },
+  EYE: {
+    label: 'Eye', top: 210, bottom: 236, colors: ['#4b3028', '#613932', '#76453a', '#906253'],
+    path: new Path2D('M182 223 A13 13 0 1 1 156 223 A13 13 0 1 1 182 223 Z')
+  },
+  LOTUS: {
+    label:'Lotus', top:74, bottom:155, colors:['#9b4867','#cb6791','#e897b3','#f8bac9'],
+    path:new Path2D('M319 154 C282 151 266 129 266 111 C283 112 297 119 309 134 C292 111 304 89 319 76 C335 90 346 111 330 134 C343 118 358 111 373 109 C370 132 350 152 319 154 Z')
+  },
+  LEAF: {
+    label:'Leaf', top:100, bottom:147, colors:['#4c5f32','#6d8440','#8da757','#adbd6e'],
+    path:new Path2D('M211 123 L239 114 C230 99 204 96 187 103 C156 114 150 133 172 141 C195 151 235 146 240 127 Z')
+  },
+  REED: {
+    label:'Reed', top:211, bottom:323, colors:['#566747','#72864f','#a0ae70','#bcc78a'],
+    path:new Path2D('M469 322 C469 287 455 261 445 250 C460 252 471 264 477 285 C475 254 466 232 477 212 C486 233 485 264 483 292 C488 273 496 261 510 255 C498 278 491 299 487 321 Z')
+  },
+  WAVE: {
+    label:'Wave', top:370, bottom:421, colors:['#437d84','#5f9aa0','#7ab9b9','#a5d2ca'],
+    path:new Path2D('M163 410 C190 413 203 373 234 374 C251 374 264 385 269 400 C255 390 240 394 227 405 C208 422 186 425 163 410 Z')
+  },
+  STONE: {
+    label:'Stone', top:450, bottom:506, colors:['#655e76','#837b95','#a19bb4','#c2b8ce'],
+    path:new Path2D('M210 500 C189 497 185 484 199 469 C214 453 232 448 248 455 C268 464 279 479 267 493 C256 507 229 508 210 500 Z')
+  },
+  BUBBLE: {
+    label:'Bubble', top:145, bottom:194, colors:['#397b86','#589da8','#83bcc4','#b6d6d4'],
+    path:new Path2D('M425 169 A23 23 0 1 1 379 169 A23 23 0 1 1 425 169 Z M417 169 A15 15 0 1 0 387 169 A15 15 0 1 0 417 169 Z')
+
+  },
+  HEAD: {
+    label:'Head', top:159, bottom:284, colors:['#d4af82','#e1c298','#f0d5af','#fbe6c7'],
+    excludes:['EYE','FIN'],
+    path:new Path2D('M226 159 C210 197 215 236 224.5 268.375 C216 269 207.5 271.5 198 277 C177 287 154 280 143 265 C136 258 134 249 135 241 C140 199 175 162 226 159 Z')
+  },
+  BODY: {
+    label:'Body', top:151, bottom:412, colors:['#bd684f','#da8560','#e9a278','#f6bc8e'],
+    excludes:['FIN','TAIL'],
+    path:new Path2D('M226 159 C296 151 359 202 377 266 C394 324 369 383 350 411 C342 395 336 366 323 337 C305 301 281 276 251 271 C241.5 269 233 267.75 224.5 268.375 C215 236 210 197 226 159 Z')
+  },
+  RIPPLE: {
+    label:'Ripple', top:263, bottom:318, colors:['#3b747c','#5b929b','#81b2b3','#b0cebf'],
+    path:new Path2D('M103 268 C85 269 68 281 68 294 C68 310 88 319 112 315 C123 313 132 308 138 301 C110 313 82 306 80 295 C78 285 89 277 103 268 Z')
+  },
+  BUD: {
+    label:'Bud', top:98, bottom:142, colors:['#a25479','#bf7097','#de8dae','#f2b7c5'],
+    path:new Path2D('M391 138 C380 133 376 118 383 104 C391 106 397 112 400 121 C402 112 410 111 418 110 C417 127 406 140 391 138 Z')
+
+  }
+};
+const fish = new Path2D('M135 241 C140 199 175 162 226 159 C296 151 359 202 377 266 C394 324 369 383 350 411 C342 395 336 366 323 337 C305 301 281 276 251 271 C232 267 217 266 198 277 C177 287 154 280 143 265 C136 258 134 249 135 241 Z');
+const scales = new Path2D('M248 174 Q235 207 261 228 M273 181 Q259 217 290 239 M299 197 Q282 230 313 253 M326 217 Q313 249 340 267 M349 243 Q339 272 363 293 M269 231 Q253 247 263 272 M296 244 Q280 263 297 289 M320 260 Q304 285 324 312 M343 279 Q330 307 349 332 M365 305 Q352 329 364 349');
+const motifs = new Path2D('M104 287 Q114 298 124 293 M170 368 Q193 381 215 369 M152 383 Q170 391 184 386 M401 224 Q420 211 441 221 M416 238 Q430 231 444 236 M132 322 C126 311 112 309 108 315 C111 327 123 335 132 322 Z M132 322 C140 308 151 309 155 315 C152 325 142 332 132 322 Z');
+const threadPalettes = {
+  rose:['#9a3f55','#cb617a','#e58da0','#f7b6bc'],
+  coral:['#963e28','#c65736','#e98259','#f4ac82'],
+  gold:['#9f6823','#ca922f','#e9b84c','#f6d784'],
+  leaf:['#3f6438','#61884b','#87a75d','#adc281'],
+  mint:['#3f7160','#5f9a82','#84bba0','#afd3ad'],
+  aqua:['#366e78','#5596a1','#7eb3bb','#aed0d4'],
+  blue:['#415c85','#627fba','#8ca5d0','#bbc7e1'],
+  lilac:['#645485','#8e79ae','#b28fc4','#d7bbda'],
+  plum:['#553752','#7d5275','#a7799a','#cca1b5'],
+  sand:['#a17952','#c6a47c','#e0c49f','#f1d9b9'],
+  cream:['#b49368','#d8bc95','#eddbb7','#fff0ce'],
+  cocoa:['#51382c','#78523d','#a06f54','#bf9576'],
+  ink:['#343448','#50516a','#6a6d89','#8e91a3']
+};
+const oval=(x,y,a,b)=>`M${x+a} ${y} C${x+a} ${y+b*.552} ${x+a*.552} ${y+b} ${x} ${y+b} C${x-a*.552} ${y+b} ${x-a} ${y+b*.552} ${x-a} ${y} C${x-a} ${y-b*.552} ${x-a*.552} ${y-b} ${x} ${y-b} C${x+a*.552} ${y-b} ${x+a} ${y-b*.552} ${x+a} ${y} Z`;
+const leaf=(x,y,u,v,w)=>{
+  const dx=u-x,dy=v-y;
+  const length=Math.hypot(dx,dy);
+  const sx=-dy/length*w,sy=dx/length*w;
+  return `M${x} ${y} Q${(x+u)/2+sx} ${(y+v)/2+sy} ${u} ${v} Q${(x+u)/2-sx} ${(y+v)/2-sy} ${x} ${y} Z`;
+};
+const polygon=(...points)=>'M'+points.map(([x,y])=>x+' '+y).join(' L')+' Z';
+const star=(x,y,r)=>{
+  return polygon(...Array.from({length:10},(_,i)=>{
+    const angle=i*Math.PI/5-Math.PI/2;
+    const radius=i%2 ? r*.43 : r;
+    return [x+radius*Math.cos(angle),y+radius*Math.sin(angle)];
+  }));
+};
+const cloud=(x,y)=>oval(x-6,y,7,4)+oval(x,y-3,7,6)+oval(x+7,y,6,4);
+const blossom=(x,y,r)=>Array.from({length:5},(_,i)=>{
+  const a=i*Math.PI*2/5;
+  return oval(x+Math.cos(a)*r*.51,y+Math.sin(a)*r*.51,r*.47,r*.47);
+}).join('')+oval(x,y,r*.44,r*.44);
+const stones=(x,y)=>oval(x-7,y+2,5,3)+oval(x+1,y,5.5,4)+oval(x+8,y+3,4,2.5);
+const grass=(x,y)=>leaf(x,y,x-9,y-9,3)+leaf(x,y,x,y-13,3)+leaf(x,y,x+9,y-8,3);
+const ripple=(x,y,w)=>`M${x-w} ${y} Q${x} ${y+9} ${x+w} ${y} Q${x} ${y+15} ${x-w} ${y} Z`;
+const crescent=(x,y)=>`M${x+8} ${y-12} C${x-18} ${y-18} ${x-22} ${y+17} ${x+1} ${y+16} C${x+7} ${y+16} ${x+13} ${y+12} ${x+14} ${y+7} C${x-5} ${y+16} ${x-15} ${y-5} ${x+8} ${y-12} Z`;
+const sprout=(x,y)=>leaf(x,y,x-11,y-13,5)+leaf(x,y,x+12,y-10,5)+leaf(x,y+4,x+1,y-13,2);
+const fern=(x,y)=>leaf(x,y,x-4,y-25,2)+leaf(x-2,y-9,x-12,y-16,4)+leaf(x-2,y-9,x+9,y-18,4)+leaf(x-3,y-16,x-11,y-23,4)+leaf(x-3,y-16,x+5,y-25,4);
+const branch=(x,y,u,v)=>leaf(x,y,u,v,5);
+const hill=(x,y,w,h)=>`M${x-w} ${y} Q${x} ${y-h*2} ${x+w} ${y} Q${x} ${y+5} ${x-w} ${y} Z`;
+
+// Paths share a 100-unit design space inside the same embroidery hoop.
+const pictureCatalog=[
+  null,
+  {title:'Lotus Garden',wash:'#a6bb93',parts:[
+    ['BLOOM','rose','M24 46 C19 40 16 31 16 23 Q32 24 44 40 Q37 24 50 12 Q65 25 56 40 Q69 25 85 24 C83 38 77 46 66 52 Q51 59 35 52 Z',['HEART']],
+    ['HEART','gold',oval(50,46,11,6)], ['STEM','mint',leaf(48,77,51,53,3)],
+    ['LEAF','leaf',leaf(48,70,19,59,9)], ['PAD','mint',leaf(54,76,80,61,11)],
+    ['BUD','plum',leaf(79,45,91,33,6)], ['POND','aqua',ripple(49,84,22)],
+    ['WAVE','blue',ripple(17,69,10)], ['DEW','aqua',oval(73,15,2.7,4)],
+    ['SUN','gold',oval(29,11,7,6)], ['REED','leaf',grass(86,77)],
+    ['ROCK','sand',stones(25,88)], ['BEE','gold',oval(11,48,5,3)]
+  ]},
+  {title:'Butterfly Meadow',wash:'#c1b58d',parts:[
+    ['WING','rose','M48 48 C35 12 12 19 15 37 C16 47 31 54 48 54 Z M53 48 C67 13 90 18 87 36 C85 48 71 54 53 54 Z',['DOT']],
+    ['PETAL','lilac','M48 54 C33 50 18 51 22 65 C28 83 47 70 48 54 Z M53 54 C69 50 84 51 80 65 C74 83 55 70 53 54 Z'],
+    ['DOT','gold',oval(29,39,5,5)+oval(72,39,5,5)], ['BODY','plum',oval(50,52,3.4,17)],
+    ['HEAD','ink',oval(50,34,4,4)], ['FEELER','plum',leaf(49,32,42,21,2)+leaf(51,32,58,21,2)],
+    ['DAISY','cream',blossom(31,80,8)], ['STEM','leaf',leaf(34,92,31,84,2)],
+    ['LEAF','mint',leaf(36,92,48,83,4)], ['TULIP','coral',blossom(68,79,7)],
+    ['GRASS','leaf',grass(68,93)], ['CLOUD','aqua',cloud(39,10)], ['SUN','gold',oval(69,12,7,7)]
+  ]},
+  {title:'Sakura Branch',wash:'#d5b2bc',parts:[
+    ['BRANCH','cocoa',branch(12,73,80,25)], ['TWIG','sand',branch(47,53,71,70)],
+    ['BLOOM','rose',blossom(44,35,13)], ['FLOWER','coral',blossom(72,27,11)],
+    ['PETAL','lilac',leaf(76,56,85,66,6)+leaf(25,47,18,38,5)], ['BUD','plum',oval(81,39,3.5,5)],
+    ['LEAF','leaf',leaf(65,66,81,76,5)], ['HILL','mint',hill(53,91,24,12)],
+    ['CLOUD','aqua',cloud(40,11)], ['SUN','gold',oval(64,12,7,7)],
+    ['BIRD','blue',leaf(20,23,34,20,4)], ['MIST','cream',ripple(30,74,13)], ['GRASS','leaf',grass(21,84)]
+  ]},
+  {title:'Dragonfly Pond',wash:'#9dbdb4',parts:[
+    ['WING','aqua',leaf(48,43,13,25,16)+leaf(53,42,86,23,15)],
+    ['GLASS','blue',leaf(47,49,17,64,14)+leaf(54,49,86,62,14)],
+    ['BODY','mint',oval(50,44,5,12)], ['TAIL','plum',leaf(51,52,52,79,6)],
+    ['EYES','gold',oval(46,33,4,4)+oval(54,33,4,4)],
+    ['REEDS','leaf',grass(86,74)], ['LILYPAD','mint',leaf(24,80,44,84,10)],
+    ['BUD','rose',leaf(24,77,20,66,5)], ['RIPPLE','aqua',ripple(54,88,15)],
+    ['STONES','sand',stones(67,78)], ['CLOUD','blue',cloud(40,12)],
+    ['SUN','gold',oval(64,14,7,7)], ['DEW','aqua',oval(12,45,2.6,4.2)]
+  ]},
+  {title:'Honeybee Field',wash:'#d0ba83',parts:[
+    ['HONEY','gold',oval(50,52,25,15),['STRIPE','FACE']],
+    ['STRIPE','ink',leaf(41,39,43,65,7)+leaf(54,38,58,64,8)],
+    ['WING','cream',leaf(44,43,27,23,13)+leaf(51,41,53,18,13)],
+    ['FACE','cocoa',oval(69,47,9,8),['EYE']], ['EYE','ink',oval(72,45,2.5,2.6)],
+    ['TRAIL','sand',oval(14,53,3.5,2)+oval(19,56,3.2,2)+oval(24,53,2.5,2)],
+    ['DAISY','cream',blossom(29,74,9),['POLLEN']], ['POLLEN','gold',oval(29,74,3.5,3.5)],
+    ['STEM','leaf',leaf(32,91,29,82,2.5)], ['LEAF','mint',leaf(33,89,49,81,5)],
+    ['BUD','rose',blossom(70,75,7)], ['GRASS','leaf',grass(73,89)], ['CLOUD','aqua',cloud(69,18)]
+  ]},
+  {title:'Tea Time',wash:'#c4b5a1',parts:[
+    ['SAUCER','blue',oval(46,64,30,14),['CUP','HANDLE']],
+    ['CUP','aqua','M24 44 Q45 36 66 44 C66 61 59 69 45 70 C31 69 26 60 24 44 Z',['TEA']],
+    ['TEA','cocoa',oval(45,44,20,6)], ['HANDLE','aqua','M65 46 C82 39 85 61 66 62 L65 57 C76 55 76 46 65 51 Z'],
+    ['STEAM','cream',leaf(44,35,39,17,5)+leaf(52,34,55,15,5)], ['SPOON','sand',leaf(55,82,85,72,3)+oval(84,71,5,3)],
+    ['COOKIE','gold',oval(77,27,11,9),['CHIPS']], ['CHIPS','cocoa',oval(73,26,2.2,2.3)+oval(80,30,2.6,2.3)+oval(80,24,2,1.9)],
+    ['MINT','mint',sprout(21,32)], ['SUGAR','cream',polygon([65,76],[71,74],[75,79],[69,83],[64,81])],
+    ['BERRY','rose',oval(22,81,5,4)], ['CLOTH','lilac',leaf(32,89,60,84,12)],
+    ['BLOOM','coral',blossom(24,14,7)]
+  ]},
+  {title:'Mountain Dawn',wash:'#aab8bb',parts:[
+    ['PEAK','blue',polygon([19,60],[40,24],[61,60]),['SNOW']], ['SNOW','cream',polygon([33,36],[40,24],[49,38],[44,37],[40,41],[37,35])],
+    ['RIDGE','lilac',polygon([53,59],[74,34],[89,61])], ['SUN','gold',oval(60,21,11,10)],
+    ['CLOUD','cream',cloud(28,22)], ['MIST','aqua',ripple(58,65,23)],
+    ['LAKE','aqua',leaf(20,77,82,78,20)], ['PINE','leaf',polygon([15,77],[22,57],[29,77])],
+    ['FIR','mint',polygon([71,83],[80,57],[91,82])], ['ROCK','sand',stones(31,88)],
+    ['MEADOW','leaf',hill(56,94,18,8)], ['BIRD','ink',leaf(72,24,86,20,3)],
+    ['SHORE','gold',ripple(48,82,13)]
+  ]},
+  {title:'Mushroom Grove',wash:'#c4ae98',parts:[
+    ['CAP','coral','M23 44 C23 19 66 17 73 44 Q49 52 23 44 Z',['SPOTS']],
+    ['SPOTS','cream',oval(34,37,4,4)+oval(49,29,4,4)+oval(62,38,4,3)],
+    ['STALK','sand','M40 46 Q49 51 55 46 L56 75 Q48 82 39 75 Z'],
+    ['GILLS','plum',leaf(25,46,71,46,6)],
+    ['SMALL','lilac','M65 69 C64 54 85 53 88 68 Q75 74 65 69 Z'],
+    ['STEM','cream',leaf(77,84,77,69,5)], ['FERN','mint',fern(22,77)],
+    ['GRASS','leaf',grass(56,86)], ['MOSS','mint',hill(43,94,19,7)],
+    ['ROCK','sand',stones(28,84)], ['BERRY','rose',oval(18,48,3.8,4)+oval(12,53,3.2,3.5)],
+    ['LEAF','gold',leaf(69,27,82,17,7)], ['DEW','aqua',oval(59,55,3,4)]
+  ]},
+  {title:'Turtle Lagoon',wash:'#91b7b1',parts:[
+    ['SHELL','leaf',oval(46,50,24,20),['HEXAGON','PATTERN']],
+    ['HEXAGON','gold',polygon([46,39],[55,44],[55,55],[46,61],[37,55],[37,44])],
+    ['PATTERN','mint',leaf(31,40,40,34,5)+leaf(53,34,62,44,5)+leaf(32,58,41,66,4)],
+    ['HEAD','mint',oval(72,48,12,8),['EYE']], ['EYE','ink',oval(76,45,2.7,2.7)],
+    ['FLIPPERS','aqua',leaf(30,39,21,24,7)+leaf(60,37,69,22,6)+leaf(33,63,23,77,7)+leaf(59,64,73,77,7)],
+    ['TAIL','leaf',leaf(24,54,13,59,4)], ['RIPPLES','blue',ripple(48,81,22)],
+    ['BUBBLES','aqua',oval(89,45,3.8,3.8)+oval(84,34,2.8,2.8)],
+    ['PEBBLES','sand',stones(30,90)], ['REEDS','mint',grass(85,76)],
+    ['LILYPAD','leaf',leaf(34,21,55,14,9)], ['BLOSSOM','rose',blossom(52,14,6)]
+  ]},
+  {title:'Fox and Ferns',wash:'#c7b194',parts:[
+    ['BODY','coral',oval(46,63,22,16),['CHEST']], ['CHEST','cream',leaf(43,48,34,72,15)],
+    ['TAIL','coral','M54 69 C72 39 93 54 89 67 C85 83 64 85 54 69 Z',['TIP']],
+    ['TIP','cream','M78 53 Q94 54 88 68 Q83 76 75 78 Q80 66 75 61 Z'],
+    ['FACE','coral','M24 38 L58 37 Q61 48 43 58 Q28 50 24 38 Z',['MUZZLE','EYES']],
+    ['EARS','cocoa',polygon([26,40],[23,24],[38,37])+polygon([49,36],[61,23],[58,42])],
+    ['MUZZLE','cream',leaf(29,45,52,45,17)], ['EYES','ink',oval(35,43,2.7,2.2)+oval(50,43,2.7,2.2)],
+    ['NOSE','ink',oval(43,52,3.5,2.5)], ['FERN','leaf',fern(17,78)], ['MOSS','mint',hill(52,91,25,8)],
+    ['BERRY','rose',oval(80,30,3.4,3.6)+oval(87,35,3.5,4)], ['MOON','gold',crescent(41,17)]
+  ]},
+  {title:'Moonlit Owl',wash:'#a8a9c4',parts:[
+    ['BODY','cocoa',oval(49,51,20,23),['BELLY','FACE','WING']],
+    ['BELLY','cream',oval(49,60,12,11)], ['FACE','sand',oval(43,44,10,10)+oval(55,44,10,10),['EYES','BEAK']],
+    ['EYES','ink',oval(43,43,3.8,4)+oval(55,43,3.8,4)], ['BEAK','gold',polygon([45,49],[53,49],[49,55])],
+    ['WING','plum',leaf(31,49,34,68,8)+leaf(66,49,63,68,8)],
+    ['EAR','cocoa',polygon([31,36],[34,22],[43,33])+polygon([57,32],[63,22],[68,37])],
+    ['BRANCH','cocoa',branch(18,80,82,69)], ['LEAF','leaf',leaf(72,73,85,63,6)],
+    ['MOON','gold',crescent(29,19)], ['STAR','gold',star(71,15,6)+star(85,37,4)],
+    ['CLOUD','blue',cloud(20,56)], ['GRASS','mint',grass(49,93)]
+  ]},
+  {title:'Jellyfish Reef',wash:'#9daec1',parts:[
+    ['BELL','lilac','M24 43 C23 17 76 15 77 42 Q65 54 50 46 Q34 53 24 43 Z',['GLOW','EYES']],
+    ['GLOW','aqua',leaf(31,35,65,33,13)], ['EYES','ink',oval(41,40,2.4,2.8)+oval(61,40,2.4,2.8)],
+    ['ARMS','rose','M34 47 C20 59 42 70 31 80 C48 74 29 56 39 48 Z M62 46 C78 57 56 68 69 81 C54 75 68 57 57 48 Z'],
+    ['TENDRIL','plum','M46 46 C37 62 60 79 49 90 C67 78 43 61 52 46 Z'],
+    ['CORAL','coral',grass(81,83)+leaf(81,83,89,66,3)],
+    ['KELP','leaf',fern(17,80)], ['BUBBLES','aqua',oval(80,21,3,3)+oval(87,29,4,4)+oval(89,41,2.8,2.8)],
+    ['SHELL','cream',leaf(63,91,78,88,11)], ['ROCK','sand',stones(30,89)],
+    ['STAR','gold',star(76,57,7)], ['FOAM','blue',ripple(47,13,16)], ['FISH','mint',leaf(11,48,24,44,7)]
+  ]},
+  {title:'Paper Crane',wash:'#b6b8ad',parts:[
+    ['WING','rose',polygon([49,54],[18,34],[39,23],[66,47])],
+    ['FOLD','lilac',polygon([49,54],[39,23],[51,35],[66,47])],
+    ['BODY','cream',polygon([39,55],[66,47],[62,66],[44,69])],
+    ['NECK','coral',polygon([62,66],[66,47],[76,27],[74,53])],
+    ['BEAK','gold',polygon([76,27],[88,31],[74,33])],
+    ['TAIL','blue',polygon([39,55],[12,52],[32,66],[44,69])],
+    ['SUN','gold',oval(57,18,8,8)], ['CLOUD','aqua',cloud(31,15)],
+    ['BLOOM','rose',blossom(79,71,8)], ['LEAF','leaf',leaf(73,82,90,79,6)],
+    ['MIST','aqua',ripple(44,76,16)], ['HILL','mint',hill(48,93,22,9)],
+    ['BUD','plum',leaf(22,73,15,66,5)]
+  ]},
+  {title:'Moon Rabbit',wash:'#b7abca',parts:[
+    ['MOONBEAM','gold',crescent(37,25)], ['STARLIGHT','gold',star(65,15,7)+star(78,28,5)+star(20,35,5)],
+    ['EARS','sand',leaf(54,48,48,22,10)+leaf(61,48,68,23,10)],
+    ['EARLINING','rose',leaf(55,43,49,26,4)+leaf(61,43,67,28,4)],
+    ['FACE','cream',oval(59,51,15,11),['EYES','NOSE']], ['EYES','ink',oval(54,50,2.6,2.6)+oval(65,50,2.6,2.6)],
+    ['NOSE','rose',oval(60,55,3,2)], ['BELLY','sand',oval(49,70,17,12)],
+    ['TAIL','cream',oval(32,68,5,5)], ['PAWS','cream',oval(45,81,8,4)+oval(58,81,8,4)],
+    ['CLOVER','mint',sprout(24,82)+sprout(78,79)],
+    ['WILDFLOWER','lilac',blossom(83,63,8)], ['MEADOW','blue',hill(53,95,24,8)]
+  ]}
+];
+
+function makePictureGoals(picture){
+  return Object.fromEntries(picture.parts.map(([word,palette,shape,excludes])=>{
+    const ys=[];
+    let coordinate=0;
+    const scaled=shape.replace(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi,value=>{
+      const pixel=87+Number(value)*4.26;
+      if(coordinate++%2) ys.push(pixel);
+      return pixel.toFixed(2);
+    });
+    return [word,{label:word[0]+word.slice(1).toLowerCase(),colors:threadPalettes[palette],
+      top:Math.floor(Math.min(...ys)),bottom:Math.ceil(Math.max(...ys)),path:new Path2D(scaled),excludes}];
+  }));
+}
+
+let picture = null;
+let goals = koiGoals;
+let goalCount = Object.keys(goals).length;
+let stitchPaths = {};
+const completed = new Set();
+function updateProgress(){
+  clue.textContent=completed.size+' / '+goalCount;
+  clue.setAttribute('aria-label',completed.size+' of '+goalCount+' sections stitched');
+}
+let selection = [];
+let gesture = null;
+let animationId = 0;
+let pulse = 0;
+let animating = false;
+let activeWord = '';
+const stage = canvas.parentElement;
+let hinted = null;
+let highlighted = [];
+const model = createHoopModel();
+if(model) canvas.style.opacity = '0';
+
+function circle(context, x, y, radius, fill) {
+  context.beginPath();
+  context.arc(x,y,radius,0,Math.PI*2);
+  context.fillStyle = fill;
+  context.fill();
+}
+
+function paintFabric() {
+  art.clearRect(0,0,600,600);
+  art.save();
+  art.shadowColor = '#28342385';
+  art.shadowBlur = 20;
+  art.shadowOffsetY = 9;
+  circle(art,300,301,274,'#9c6a3d');
+  art.restore();
+  const wood = art.createLinearGradient(100,75,495,540);
+  for(const [at,color] of [[0,'#f4d4a4'],[.42,'#ce975e'],[.64,'#e7b47d'],[1,'#af7547']]) wood.addColorStop(at,color);
+  circle(art,300,299,270,wood);
+  circle(art,300,299,252,'#956239');
+  const pond=art.createRadialGradient(235,183,18,300,300,247);
+  for(const [at,color] of [[0,'#fff2d9'],[.55,'#f2e1bf'],[1,'#d9c5a0']]) pond.addColorStop(at,color);
+  circle(art,300,299,246,pond);
+  art.save();
+  art.beginPath();
+  art.arc(300,299,245,0,Math.PI*2);
+  art.clip();
+  // Pale water washes sit in the linen beneath the actual raised stitches.
+  for(const [x,y,r] of [[116,270,51],[330,396,46],[439,269,68],[270,466,49],[392,132,53],[475,328,36]]){
+    const wash=art.createRadialGradient(x,y,5,x,y,r);
+    const tint=picture?.wash || '#94b9a7';
+    wash.addColorStop(0,tint+'80');
+    wash.addColorStop(.65,tint+'50');
+    wash.addColorStop(1,tint+'00');
+    art.save();
+    art.translate(x,y);
+    art.scale(1,.61);
+    art.translate(-x,-y);
+    circle(art,x,y,r,wash);
+    art.restore();
+  }
+  for(let i=50;i<553;i+=3){
+    art.fillStyle = i%9===5 ? '#8f674b24' : '#fff7e157';
+    art.fillRect(i,50,1,500);
+    art.fillRect(50,i,500,1);
+  }
+  for(let x=54;x<550;x+=5){
+    for(let y=54;y<550;y+=5){
+      const variation=(x*17+y*23+x*y)%33;
+      art.fillStyle=variation<13 ? '#6d4f3521' : '#fff5e03b';
+      art.fillRect(x+variation%3,y+variation%2,1+variation%2,1);
+    }
+  }
+  const shade = art.createRadialGradient(284,264,118,300,300,246);
+  shade.addColorStop(0,'#fff4cf00');
+  shade.addColorStop(1,'#815a3628');
+  circle(art,300,299,245,shade);
+  art.restore();
+
+}
+
+function outlinePart(goal){
+  art.lineWidth=2.7;
+  art.strokeStyle=picture ? goal.colors[0]+'bb' : {Lotus:'#a96362',Tail:'#9a5350',Fin:'#a37a43',Leaf:'#6e8050',Reed:'#647953',Head:'#a78660',Body:'#a76750',Bud:'#a96362'}[goal.label] || '#617e82';
+  art.setLineDash([3,5.7]);
+  art.stroke(goal.path);
+  art.setLineDash([]);
+}
+
+function drawFlatStitches(goal,stitches,amount){
+  outlinePart(goal);
+  const count=stitches.length*amount;
+  for(let i=0;i<Math.ceil(count);i++){
+    const [start,end]=stitches[i];
+    const [x,y]=mixPoint(start,end,Math.min(1,count-i));
+    for(const [width,color,offset] of [[5.1,goal.colors[0],.5],[3.6,goal.colors[(i+1)%4],0],[1,goal.colors[3],-.8]]){
+      art.beginPath();
+      art.moveTo(start[0]+offset,start[1]+offset);
+      art.lineTo(x+offset,y+offset);
+      art.lineWidth=width;
+      art.strokeStyle=color;
+      art.stroke();
+    }
+  }
+}
+
+function drawPattern(){
+  if(picture){
+    for(const goal of Object.values(goals)){
+      art.fillStyle=goal.colors[1]+'32';
+      art.fill(goal.path);
+    }
+    return;
+  }
+  art.lineCap='round';
+  art.setLineDash([3.7,5.1]);
+  for(const [path,color,width] of [[fish,'#46636a',2.9],[scales,'#76817b',1.9],[motifs,'#739392',2.25]]){
+    art.strokeStyle=color;
+    art.lineWidth=width;
+    art.stroke(path);
+  }
+  art.setLineDash([]);
+  // The red dorsal markings are embroidered into the base design.
+  art.save();
+  art.clip(dorsal);
+  art.fillStyle='#a53720';
+  art.fillRect(185,150,100,65);
+  const accents=['#a83622','#b4442c','#c94f30','#dd7753','#ed9371'];
+  for(let x=150;x<285;x+=2.5){
+    art.beginPath();
+    art.moveTo(x,148);
+    art.bezierCurveTo(x+7,164,x+21,180,x+25,211);
+    art.strokeStyle=accents[Math.round((x-150)/2.5)%accents.length];
+    art.lineWidth=1.6;
+    art.stroke();
+  }
+  art.restore();
+}
+
+let flatBackdrop=null;
+function drawFlat(working, amount=0) {
+  if(flatBackdrop) art.putImageData(flatBackdrop,0,0);
+  else {
+    paintFabric();
+    drawPattern();
+    flatBackdrop=art.getImageData(0,0,600,600);
+  }
+  for(const [name,goal] of Object.entries(goals)){
+    drawFlatStitches(goal,stitchPaths[name],name===working ? amount : Number(completed.has(name)));
+  }
+  if(!picture && completed.has('EYE') && (working!=='EYE' || amount>.93)) circle(art,166,219,3,'#f9e6c4');
+}
+function planStitches(goal){
+  const stitches = [];
+  const stride = goal.label==='Eye' ? 4.5 : 6.3;
+  const cutouts=(goal.excludes || []).map(name=>goals[name].path);
+  if(!picture && goal.excludes) cutouts.push(dorsal);
+  for(let lane=-160;lane<540;lane+=stride){
+    const segments = [];
+    let start = null;
+    for(let y=goal.top-2;y<=goal.bottom+2;y+=1){
+      const point = [lane+y*.45,y];
+      const inside=art.isPointInPath(goal.path,...point) &&
+        !cutouts.some(path=>art.isPointInPath(path,...point));
+      if(inside){
+        start ??= point;
+        if(point[1]-start[1]<39) continue;
+      }
+      if(start && point[1]-start[1]>=4){
+        segments.push([start,[point[0]-.45,point[1]-1]]);
+      }
+      start = inside ? point : null;
+    }
+    if(Math.round((lane+160)/stride)%2) segments.reverse().forEach(pair=>pair.reverse());
+    stitches.push(...segments);
+  }
+  return stitches;
+}
+
+function mixPoint(a,b,t){
+  return a.map((value,index)=>value+(b[index]-value)*t);
+}
+function pigment(hex){
+  return [1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)/255);
+}
+function meshVertex(mesh,point,normal,color,texture=0){
+  mesh.push(...point,...normal,...color,point[0]/600,point[1]/600,texture);
+}
+function hoopRing(mesh,profile,palette){
+  for(let band=0;band<profile.length-1;band++){
+    const color=pigment(palette[band]);
+    function vertex(index,angle){
+      const [radius,z,radial,up]=profile[index];
+      const x=Math.cos(angle);
+      const y=Math.sin(angle);
+      meshVertex(mesh,[300+radius*x,300+radius*y,z],[radial*x,radial*y,up],color,2);
+    }
+    for(let i=0;i<112;i++){
+      const a=i*Math.PI/56;
+      const b=(i+1)*Math.PI/56;
+      vertex(band,a);vertex(band+1,a);vertex(band+1,b);
+      vertex(band,a);vertex(band+1,b);vertex(band,b);
+    }
+  }
+}
+function threadTube(mesh,start,end,radius,color,limit=1){
+  const dx=end[0]-start[0], dy=end[1]-start[1];
+  const length=Math.hypot(dx,dy);
+  if(length*limit<.05) return;
+  const nx=-dy/length, ny=dx/length;
+  const rings=5, sides=8;
+  function vertex(index,side){
+    const t=index/rings*limit;
+    const angle=side*Math.PI*2/sides;
+    const offset=Math.cos(angle), height=Math.sin(angle);
+    const z=1.3+Math.sin(Math.PI*t)*2.7;
+    const strand=.93+.08*Math.cos(t*length*.82+angle*2);
+    meshVertex(mesh,[start[0]+t*dx+radius*offset*nx,start[1]+t*dy+radius*offset*ny,z+height*radius],
+      [offset*nx,offset*ny,height],color.map(value=>value*strand));
+  }
+  for(let i=0;i<rings;i++){
+    for(let j=0;j<sides;j++){
+      vertex(i,j);vertex(i+1,j);vertex(i+1,j+1);
+      vertex(i,j);vertex(i+1,j+1);vertex(i,j+1);
+    }
+  }
+}
+
+function createHoopModel(){
+  const gl=scene.getContext('webgl',{alpha:true,antialias:true});
+  if(!gl) return null;
+  try{
+    return initializeHoop(gl);
+  }catch(error){
+    console.warn('Using the flat embroidery renderer',error);
+    return null;
+  }
+}
+function initializeHoop(gl){
+  const program=gl.createProgram();
+  const vertexShader=`
+    attribute vec3 position;
+    attribute vec3 normal;
+    attribute vec3 color;
+    attribute vec2 uv;
+    attribute float fabric;
+    varying vec3 tint;
+    varying vec2 texcoord;
+    varying float textured;
+    void main(){
+      vec2 screen=vec2(position.x-300.0,300.0-position.y)/300.0;
+      gl_Position=vec4(screen,-position.z/850.0,1.0);
+      float light=max(dot(normalize(normal),normalize(vec3(-0.4,-0.65,0.8))),0.0);
+      tint=color*(0.62+0.43*light);
+      texcoord=uv;
+      textured=fabric;
+    }`;
+  const fragmentShader=`
+    precision mediump float;
+    uniform sampler2D linen;
+    varying vec3 tint;
+    varying vec2 texcoord;
+    varying float textured;
+    void main(){
+      vec3 material=vec3(1.0);
+      if(textured>1.5){
+        vec2 centered=texcoord-vec2(0.5);
+        float radius=length(centered);
+        float bearing=atan(centered.y,centered.x);
+        float figure=sin(bearing*11.0+sin(bearing*5.0))*0.022;
+        float annual=sin((radius+figure*0.12)*2800.0+sin(bearing*29.0)*0.45);
+        float fine=sin((radius+figure*0.18)*4700.0+sin(bearing*41.0)*0.65);
+        float sheen=0.99+annual*0.072+fine*0.038;
+        material=vec3(sheen*1.035,sheen,sheen*0.941);
+      }else if(textured>0.5){
+        material=texture2D(linen,texcoord).rgb;
+      }
+      gl_FragColor=vec4(tint*material,1.0);
+    }`;
+  for(const [type,code] of [[gl.VERTEX_SHADER,vertexShader],[gl.FRAGMENT_SHADER,fragmentShader]]){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,code);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+
+  const hoop=[];
+  const white=[1.08,1.08,1.08];
+  for(let i=0;i<112;i++){
+    const first=i*Math.PI/56, last=(i+1)*Math.PI/56;
+    meshVertex(hoop,[300,300,0],[0,0,1],white,1);
+    for(const angle of [first,last]){
+      meshVertex(hoop,[300+246*Math.cos(angle),300+246*Math.sin(angle),0],[0,0,1],white,1);
+    }
+  }
+  hoopRing(hoop,[[243,-2,-1,0],[247,12,-.65,.76],[254,18,0,1],[263,18,0,1],[270,12,.66,.75],[273,2,1,0],[273,-22,1,0],[267,-29,.7,-.7]],
+    ['#ba884e','#d19c63','#f3c68c','#deb079','#ba8551','#96613a','#784d31']);
+  const staticBuffer=gl.createBuffer();
+  const dynamicBuffer=gl.createBuffer();
+  const pictureBuffers=[];
+  let filledBuffers={};
+  gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(hoop),gl.STATIC_DRAW);
+  function fillMesh(name,count){
+    const vertices=[];
+    const stitches=stitchPaths[name];
+    const palette=goals[name].colors.map(pigment);
+    for(let i=0;i<Math.ceil(count);i++){
+      const [first,last]=stitches[i];
+      threadTube(vertices,first,last,2.55,palette[(i+1)%palette.length],Math.min(1,count-i));
+    }
+    return new Float32Array(vertices);
+  }
+  function setPicture(){
+    paintFabric();
+    drawPattern();
+    for(const goal of Object.values(goals)) outlinePart(goal);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+    filledBuffers={};
+    Object.entries(stitchPaths).forEach(([name,stitches],index)=>{
+      const buffer=pictureBuffers[index] ??= gl.createBuffer();
+      const vertices=fillMesh(name,stitches.length);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+      filledBuffers[name]=[buffer,vertices.length/12];
+    });
+  }
+  const attributes=[['position',3,0],['normal',3,12],['color',3,24],['uv',2,36],['fabric',1,44]]
+    .map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+  function renderBuffer(buffer,vertices){
+    if(!vertices) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    for(const [location,size,offset] of attributes){
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location,size,gl.FLOAT,false,48,offset);
+    }
+    gl.drawArrays(gl.TRIANGLES,0,vertices);
+  }
+  gl.viewport(0,0,scene.width,scene.height);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+  return {
+    setPicture,
+    draw(working,amount){
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      renderBuffer(staticBuffer,hoop.length/12);
+      for(const name of Object.keys(goals)){
+        if(completed.has(name) && (name!==working || amount>=1)) renderBuffer(...filledBuffers[name]);
+      }
+      if(working && amount>0 && amount<1){
+        const stitches=stitchPaths[working];
+        const count=stitches.length*amount;
+        const whole=Math.floor(count);
+        const [buffer,totalVertices]=filledBuffers[working];
+        renderBuffer(buffer,whole*(totalVertices/stitches.length));
+        const partial=[];
+        const [first,last]=stitches[whole];
+        const colors=goals[working].colors;
+        threadTube(partial,first,last,2.55,pigment(colors[(whole+1)%colors.length]),count-whole);
+        gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(partial),gl.DYNAMIC_DRAW);
+        renderBuffer(dynamicBuffer,partial.length/12);
+      }
+    }
+  };
+}
+function draw(working,amount=0){
+  if(model) model.draw(working,amount);
+  else drawFlat(working,amount);
+}
+function clearTravel(){
+  travelInk.setTransform(1,0,0,1,0,0);
+  travelInk.clearRect(0,0,travel.width,travel.height);
+}
+function beginTravel(){
+  const rect=main.getBoundingClientRect();
+  const ratio=devicePixelRatio||1;
+  const width=Math.round(rect.width*ratio),height=Math.round(rect.height*ratio);
+  if(travel.width!==width || travel.height!==height){
+    travel.width=width;
+    travel.height=height;
+  }
+  clearTravel();
+  travelInk.setTransform(ratio,0,0,ratio,0,0);
+  return rect;
+}
+
+function clampUnit(value){
+  return Math.min(1,Math.max(0,value));
+}
+
+function peelPoint(feed,rect,pulled){
+  const anchor=feed.bobbin.exit.getBoundingClientRect();
+  const tile=feed.bobbin.tile.getBoundingClientRect();
+  const spin=pulled*Math.PI*24;
+  const radius=tile.width*(.23-.145*pulled);
+  const direction=0;
+  const centerX=anchor.left-rect.left;
+  const centerY=anchor.top-rect.top+tile.height*(pulled*.20-.14);
+  return {
+    center:[centerX,centerY],
+    tip:[centerX+Math.cos(spin)*radius*Math.cos(direction),centerY+Math.cos(spin)*radius*Math.sin(direction)+Math.sin(spin)*radius*.25],
+    spin,radius,direction
+  };
+}
+
+function drawCoil(peel,color){
+  const {center,spin,radius,direction}=peel;
+  travelInk.beginPath();
+  let onFront=false;
+  for(let i=0;i<=32;i++){
+    const angle=spin-4.8+4.8*i/32;
+    const front=Math.sin(angle)>=0;
+    const span=Math.cos(angle)*radius;
+    const x=center[0]+span*Math.cos(direction);
+    const y=center[1]+span*Math.sin(direction)+Math.sin(angle)*radius*.25-(1-i/32)*3;
+    if(front && onFront) travelInk.lineTo(x,y);
+    else travelInk.moveTo(x,y);
+    onFront=front;
+  }
+  travelInk.lineCap='round';
+  travelInk.lineWidth=4.3;
+  travelInk.strokeStyle='#4c302e73';
+  travelInk.stroke();
+  travelInk.lineWidth=3.25;
+  travelInk.strokeStyle=color;
+  travelInk.stroke();
+}
+
+function drawWool(points,dye,phase){
+  travelInk.lineCap='round';
+  travelInk.lineJoin='round';
+  travelInk.beginPath();
+  points.forEach(([x,y],index)=>{
+    if(index===0) travelInk.moveTo(x,y);
+    else travelInk.lineTo(x,y);
+  });
+  travelInk.strokeStyle='#30202059';
+  travelInk.lineWidth=5.4;
+  travelInk.stroke();
+  travelInk.strokeStyle=dye;
+  travelInk.lineWidth=4.1;
+  travelInk.stroke();
+  // Short angled highlights follow the traveling fibers instead of sliding along a flat stroke.
+  let distance=0;
+  let previousPly=-1;
+  travelInk.beginPath();
+  for(let i=1;i<points.length;i++){
+    const [a,b]=points[i-1];
+    const [x,y]=points[i];
+    const dx=x-a,dy=y-b;
+    const length=Math.hypot(dx,dy);
+    distance+=length;
+    const ply=Math.floor((distance+phase)/5.2);
+    if(ply===previousPly || length===0) continue;
+    previousPly=ply;
+    const normalX=-dy/length,normalY=dx/length;
+    const fuzz=ply%4===0 ? 3.35 : 1.55;
+    travelInk.moveTo(x-normalX*1.55,y-normalY*1.55);
+    travelInk.quadraticCurveTo(x+.8*dx/length,y+.8*dy/length,x+normalX*fuzz+dx/length*2,y+normalY*fuzz+dy/length*2);
+  }
+  travelInk.strokeStyle='#fff3df75';
+  travelInk.lineWidth=.72;
+  travelInk.stroke();
+}
+
+function travelYarn(name,feeds,target,elapsed,travelTime,fillTime,endFade){
+  const rect=beginTravel();
+  const hoopRect=stage.getBoundingClientRect();
+  const [x,y]=target;
+  const to=[hoopRect.left+x*hoopRect.width/600-rect.left,hoopRect.top+y*hoopRect.height/600-rect.top];
+  const goal=goals[name].colors;
+  for(const [index,feed] of feeds.entries()){
+    const delay=index*52;
+    if(elapsed<=delay) continue;
+    const fraction=clampUnit((elapsed-delay)/(travelTime-delay));
+    const pulled=clampUnit((elapsed-delay)/(travelTime+fillTime-delay));
+    const peel=peelPoint(feed,rect,pulled);
+    const from=peel.tip;
+    const spread=(index-(feeds.length-1)/2)*13;
+    const drift=(1-pulled)*Math.sin(elapsed*.013+index)*9;
+    const bend=34*(1-pulled*.75);
+    const a=[from[0]+bend+spread+drift,from[1]-43], b=[to[0]+spread-drift,to[1]+23+bend*.36];
+    const samples=Math.max(2,Math.ceil(fraction*Math.hypot(to[0]-from[0],to[1]-from[1])/3.1));
+    const points=[];
+    for(let step=0;step<=samples;step++){
+      const t=fraction*step/samples;
+      const k=1-t;
+      points.push(from.map((value,axis)=>k*k*k*value+3*k*k*t*a[axis]+3*k*t*t*b[axis]+t*t*t*to[axis]));
+    }
+    const dye=travelInk.createLinearGradient(...from,...to);
+    dye.addColorStop(0,feed.bobbin.color);
+    dye.addColorStop(.77,feed.bobbin.color);
+    dye.addColorStop(1,goal[(index+1)%goal.length]);
+    travelInk.globalAlpha=endFade;
+    drawCoil(peel,feed.bobbin.color);
+    drawWool(points,dye,-elapsed*.066);
+    if(fraction<1) circle(travelInk,...points.at(-1),1.9,feed.bobbin.color);
+  }
+  travelInk.globalAlpha=1;
+}
+
+function woolOnBobbin(bobbin,pulled){
+  const remaining=1-pulled;
+  const style=bobbin.tile.style;
+  style.setProperty('--wool-left',Math.pow(remaining,.65).toFixed(3));
+  style.setProperty('--wool-opacity',Math.min(1,remaining*8).toFixed(3));
+  style.setProperty('--wool-inset',(10+pulled*21).toFixed(2)+'%');
+  style.setProperty('--wool-bottom',(4+pulled*11).toFixed(2)+'%');
+  style.setProperty('--wool-turn',(pulled*110).toFixed(1)+'px');
+}
+
+function breakFragments(feeds,progress){
+  const rect=beginTravel();
+  for(const [index,{bobbin}] of feeds.entries()){
+    const box=bobbin.tile.getBoundingClientRect();
+    const x=box.left+box.width/2-rect.left;
+    const y=box.top+box.height*.57-rect.top;
+    for(let chip=0;chip<6;chip++){
+      const angle=(chip/6+index*.11)*Math.PI*2;
+      const distance=(14+chip*2)*progress;
+      travelInk.save();
+      travelInk.globalAlpha=(1-progress)*.86;
+      travelInk.translate(x+Math.cos(angle)*distance,y+Math.sin(angle)*distance+progress*progress*12);
+      travelInk.rotate(angle+progress*2.5);
+      travelInk.fillStyle=['#edc89a','#a66c42','#d3a16a'][chip%3];
+      travelInk.fillRect(-2,-1,4+chip%3,2.3);
+      travelInk.restore();
+    }
+  }
+}
+
+function animatePart(name,indices){
+  const token=++animationId;
+  const sequence=stitchPaths[name];
+  const needed=new Set([...goalsUI.values()].filter(goal=>!completed.has(goal.region)).flatMap(goal=>goal.path));
+  const feeds=indices.map(index=>({index,bobbin:bobbins[index]}));
+  for(const {bobbin} of feeds) bobbin.tile.classList.remove('reloading');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function finish(){
+    for(const {index,bobbin} of feeds){
+      const replace=needed.has(index);
+      bobbin.tile.classList.remove('unwinding','breaking');
+      bobbin.tile.classList.toggle('empty',!replace);
+      bobbin.tile.classList.toggle('reloading',replace && !reduced);
+      bobbin.tile.disabled=!replace;
+      woolOnBobbin(bobbin,replace ? 0 : 1);
+    }
+    draw();
+    clearTravel();
+    animating=false;
+    activeWord='';
+    renderSelection();
+    if(completed.size===goalCount){
+      completeLevel();
+    }
+  }
+  if(sequence.length===0 || reduced){
+    finish();
+    return;
+  }
+  animating=true;
+  const start=performance.now();
+  const travelTime=480+(feeds.length-1)*52;
+  const fillTime=Math.min(2650,790+sequence.length*11);
+  let brokeAt=null;
+  function frame(now){
+    if(token!==animationId) return;
+    const elapsed=Math.max(0,now-start);
+    const progress=clampUnit((elapsed-travelTime)/fillTime);
+    if(progress>=1){
+      if(brokeAt===null){
+        brokeAt=now;
+        for(const {bobbin} of feeds){
+          woolOnBobbin(bobbin,1);
+          bobbin.tile.classList.remove('unwinding');
+          bobbin.tile.classList.add('breaking');
+        }
+        draw();
+      }
+      const fracture=clampUnit((now-brokeAt)/250);
+      if(fracture>=1){
+        finish();
+        return;
+      }
+      breakFragments(feeds,fracture);
+    }else{
+      for(const [index,{bobbin}] of feeds.entries()){
+        const delay=index*52;
+        if(elapsed<=delay) continue;
+        bobbin.tile.classList.add('unwinding');
+        woolOnBobbin(bobbin,clampUnit((elapsed-delay)/(travelTime+fillTime-delay)));
+      }
+      const location=progress*sequence.length;
+      const index=Math.floor(location);
+      const position=mixPoint(...sequence[index],location-index);
+      draw(name,progress);
+      travelYarn(name,feeds,position,elapsed,travelTime,fillTime,Math.min(1,(1-progress)*8));
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function boardDirection(start,end){
+  return [Math.floor(end/columns)-Math.floor(start/columns),end%columns-start%columns];
+}
+
+function findPath(word,letters){
+  const length=word.length;
+  for(let start=0;start<letters.length;start++){
+    for(const [dy,dx] of directions){
+      const row=Math.floor(start/columns)+(length-1)*dy;
+      const col=start%columns+(length-1)*dx;
+      if(row<0 || row>=columns || col<0 || col>=columns) continue;
+      const path=Array.from({length},(_,step)=>start+step*(dy*columns+dx));
+      if(path.every((index,offset)=>letters[index]===word[offset])) return path;
+    }
+  }
+  return [];
+}
+
+function saveCampaign(){
+  try{
+    localStorage.setItem(saveKey,JSON.stringify({current:currentLevel,unlocked:unlockedLevel}));
+  }catch{}
+}
+
+function restoreCampaign(){
+  let last=1;
+  try{
+    const saved=JSON.parse(localStorage.getItem(saveKey));
+    if(Number.isInteger(saved?.unlocked)) unlockedLevel=Math.min(levels.length,Math.max(1,saved.unlocked));
+    if(Number.isInteger(saved?.current)) last=Math.min(unlockedLevel,Math.max(1,saved.current));
+  }catch{}
+  loadLevel(last);
+}
+
+function showLevels(){
+  levelPicker.replaceChildren(...levels.map((level,index)=>{
+    const option=document.createElement('option');
+    const number=index+1;
+    option.value=String(number);
+    option.textContent='Level '+number+(number%5===0 ? ' ★' : '');
+    option.disabled=number>unlockedLevel;
+    return option;
+  }));
+  levelPicker.value=String(currentLevel);
+}
+
+function completeLevel(){
+  clue.classList.add('complete');
+  if(currentLevel===levels.length){
+    status.textContent='Campaign complete. All '+levels.length+' levels stitched!';
+    return;
+  }
+  unlockedLevel=Math.max(unlockedLevel,currentLevel+1);
+  saveCampaign();
+  showLevels();
+  nextLevel.hidden=false;
+  status.textContent=levels[currentLevel-1].title+' complete. Level '+(currentLevel+1)+' unlocked.';
+}
+
+function createBobbin(letter,index){
+  const tile=document.createElement('button');
+  tile.className='tile';
+  tile.type='button';
+  const spool=document.createElement('span');
+  spool.className='bobbin';
+  const cap=document.createElement('span');
+  cap.className='cap';
+  const mark=document.createElement('b');
+  mark.textContent=letter;
+  const exit=document.createElement('i');
+  exit.className='wool-exit';
+  exit.setAttribute('aria-hidden','true');
+  cap.append(mark);
+  spool.append(cap,exit);
+  tile.append(spool);
+  const color=fiberColors[(index+Math.floor(index/columns))%fiberColors.length];
+  tile.style.setProperty('--fiber',color);
+  tile.addEventListener('click',event=>{
+    if(event.detail!==0 || animating || completed.size===goalCount) return;
+    if(index===selection.at(-1)){
+      selection.pop();
+      renderSelection();
+    }else{
+      pick(index);
+    }
+  });
+  return {tile,exit,color};
+}
+
+function loadLevel(number){
+  if(!Number.isInteger(number) || number<1 || number>unlockedLevel) return;
+  if(gesture) finishGesture(false);
+  currentLevel=number;
+  const level=levels[number-1];
+  picture=pictureCatalog[number-1];
+  goals=picture ? makePictureGoals(picture) : koiGoals;
+  goalCount=Object.keys(goals).length;
+  stitchPaths=Object.fromEntries(Object.entries(goals).map(([name,goal])=>[name,planStitches(goal)]));
+  flatBackdrop=null;
+  model?.setPicture();
+  const milestone=number%5===0;
+  columns=level.rows.length;
+  main.dataset.grid=String(columns);
+  hintCount=milestone ? 1 : 2;
+  directions=[[0,1],[1,0]];
+  if(level.mode>=1) directions.push([1,1],[1,-1]);
+  if(level.mode>=2) directions=[...directions,...directions.map(([row,col])=>[-row,-col])];
+  const directionText=['Across or down','Diagonals open','Any direction'][level.mode];
+  levelMode.textContent=milestone ? 'Challenge · '+directionText : directionText;
+  levelMode.classList.toggle('milestone',milestone);
+  heading.textContent=level.title;
+  main.dataset.chapter=String(Math.ceil(number/5));
+  instructions='Swipe '+['across or down','across, down, or diagonally down','in any straight direction'][level.mode]+'. Tap a word for a hint.';
+  board.style.setProperty('--columns',columns);
+  board.setAttribute('aria-label',columns+' by '+columns+' letter board');
+  const letters=[...level.rows.join('')];
+  bobbins=letters.map(createBobbin);
+  tiles=bobbins.map(bobbin=>bobbin.tile);
+  board.replaceChildren(thread,...tiles);
+  hinted=null;
+  highlighted=[];
+  goalsUI=new Map(Object.entries(level.words).map(([word,region])=>{
+    const badge=document.createElement('li');
+    const button=document.createElement('button');
+    const label=word[0]+word.slice(1).toLowerCase();
+    button.type='button';
+    button.textContent=label;
+    button.setAttribute('aria-label','Hint for '+label);
+    button.setAttribute('aria-pressed','false');
+    button.addEventListener('click',()=>{
+      if(!animating && !completed.has(region)) showHint(hinted===word ? null : word);
+    });
+    badge.append(button);
+    return [word,{badge,button,path:findPath(word,letters),region,label}];
+  }));
+  progress.replaceChildren(...[...goalsUI.values()].map(goal=>goal.badge));
+  showLevels();
+  reset();
+  saveCampaign();
+}
+
+function showHint(name){
+  if(hinted) goalsUI.get(hinted).button.setAttribute('aria-pressed','false');
+  for(const index of highlighted) tiles[index].classList.remove('hinted');
+  hinted=name;
+  highlighted=hinted ? goalsUI.get(hinted).path.slice(0,hintCount) : [];
+  if(!hinted){
+    status.textContent=instructions;
+    return;
+  }
+  goalsUI.get(hinted).button.setAttribute('aria-pressed','true');
+  for(const index of highlighted) tiles[index].classList.add('hinted');
+  status.textContent='Start '+name+' at the '+(hintCount===1 ? 'outlined bobbin.' : 'two outlined bobbins.');
+}
+function renderSelection(){
+  tiles.forEach((tile,index)=>{
+    const chosen = selection.includes(index);
+    tile.classList.toggle('selected',chosen);
+    tile.setAttribute('aria-pressed',String(chosen));
+  });
+  word.textContent = activeWord || selection.map(index=>tiles[index].textContent).join('') || '···';
+  stitch.disabled = selection.length<2;
+  const ratio = devicePixelRatio || 1;
+  const width=Math.round(board.clientWidth*ratio), height=Math.round(board.clientHeight*ratio);
+  if(thread.width!==width || thread.height!==height){
+    thread.width=width;
+    thread.height=height;
+  }
+  threadInk.setTransform(1,0,0,1,0,0);
+  threadInk.clearRect(0,0,width,height);
+  threadInk.scale(ratio,ratio);
+  if(selection.length<2) return;
+  const boardRect=board.getBoundingClientRect();
+  threadInk.beginPath();
+  selection.forEach((index,position)=>{
+    const anchor=bobbins[index].exit.getBoundingClientRect();
+    const x=anchor.left-boardRect.left-(board.clientLeft||0), y=anchor.top-boardRect.top-(board.clientTop||0);
+    if(position===0) threadInk.moveTo(x,y);
+    else threadInk.lineTo(x,y);
+  });
+  threadInk.lineJoin='round';
+  threadInk.lineCap='round';
+  threadInk.strokeStyle='#854733';
+  threadInk.lineWidth=7;
+  threadInk.stroke();
+  threadInk.strokeStyle='#ed9366';
+  threadInk.lineWidth=3;
+  threadInk.stroke();
+}
+function pick(index){
+  const last = selection.at(-1);
+  if(index===last || !tiles[index] || tiles[index].disabled) return;
+  if(index===selection.at(-2)){
+    selection.pop();
+    renderSelection();
+    return;
+  }
+  if(selection.includes(index)) return;
+  if(last!==undefined){
+    const direction=boardDirection(last,index);
+    if(!directions.some(([row,col])=>row===direction[0] && col===direction[1])) return;
+    if(selection.length>1){
+      const [row,col]=boardDirection(selection[0],selection[1]);
+      if(row!==direction[0] || col!==direction[1]) return;
+    }
+  }
+  selection.push(index);
+  renderSelection();
+}
+function submit(){
+  if(selection.length<2 || animating) return;
+  const usedBobbins = selection;
+  const answer = word.textContent;
+  selection = [];
+  renderSelection();
+  const target=goalsUI.get(answer);
+  if(!target){
+    status.textContent='Try one of the words listed below the tray.';
+    return;
+  }
+  if(completed.has(target.region)){
+    status.textContent='That section is already stitched.';
+    return;
+  }
+  completed.add(target.region);
+  if(hinted===answer) showHint(null);
+  target.badge.classList.add('done');
+  target.button.disabled=true;
+  canvas.setAttribute('aria-label',levels[currentLevel-1].title+' embroidery. Stitched parts: '+[...completed].map(key=>goals[key].label).join(', '));
+  activeWord=answer;
+  renderSelection();
+  updateProgress();
+  status.textContent=completed.size===goalCount ? 'Finishing the last section…' : target.label+' stitched.';
+  animatePart(target.region,usedBobbins);
+}
+function reset(){
+  if(gesture) finishGesture(false);
+  pulse++;
+  animationId++;
+  animating=false;
+  clearTravel();
+  selection = [];
+  completed.clear();
+  for(const bobbin of bobbins){
+    bobbin.tile.classList.remove('unwinding','breaking','reloading','empty');
+    bobbin.tile.disabled=false;
+    woolOnBobbin(bobbin,0);
+  }
+  showHint(null);
+  for(const {badge,button} of goalsUI.values()){
+    badge.classList.remove('done');
+    button.disabled=false;
+  }
+  canvas.setAttribute('aria-label','An embroidery hoop with the '+levels[currentLevel-1].title+' design');
+  activeWord='';
+  clue.classList.remove('complete');
+  nextLevel.hidden=true;
+  updateProgress();
+  status.textContent=instructions;
+  renderSelection();
+  draw();
+}
+function finishGesture(shouldSubmit){
+  const current = gesture;
+  if(!current) return;
+  gesture = null;
+  if(board.hasPointerCapture(current.id)) board.releasePointerCapture(current.id);
+  if(shouldSubmit && current.dragged && selection.length>1){
+    const version = ++pulse;
+    setTimeout(()=>{if(version===pulse) submit();},80);
+  }
+}
+board.addEventListener('pointerdown',event=>{
+  const index = tiles.indexOf(event.target.closest('.tile'));
+  if(index<0 || tiles[index].disabled || gesture || animating || completed.size===goalCount || event.button!==0) return;
+  event.preventDefault();
+  pulse++;
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false};
+  board.setPointerCapture(event.pointerId);
+  if(index===selection.at(-1)){
+    selection.pop();
+    renderSelection();
+  }else{
+    pick(index);
+  }
+});
+board.addEventListener('pointermove',event=>{
+  if(event.pointerId!==gesture?.id) return;
+  const {x,y} = gesture;
+  const dx = event.clientX-x;
+  const dy = event.clientY-y;
+  const steps = Math.ceil(Math.hypot(dx,dy)/9);
+  for(let i=1;i<=steps;i++){
+    const px=x+dx*i/steps, py=y+dy*i/steps;
+    const target=document.elementFromPoint(px,py)?.closest('.tile');
+    const index=tiles.indexOf(target);
+    if(index<0 || tiles[index].disabled) continue;
+    // A diagonal swipe crosses tile corners. Only count the readable center of a bobbin.
+    const box=target.getBoundingClientRect();
+    const horizontal=(px-box.left-box.width/2)/(box.width*.42);
+    const vertical=(py-box.top-box.height/2)/(box.height*.42);
+    if(horizontal*horizontal+vertical*vertical>1) continue;
+    const before=selection.at(-1);
+    pick(index);
+    if(selection.at(-1)!==before) gesture.dragged=true;
+  }
+  gesture.x=event.clientX;
+  gesture.y=event.clientY;
+});
+board.addEventListener('pointerup',event=>{if(event.pointerId===gesture?.id) finishGesture(true);});
+board.addEventListener('pointercancel',event=>{
+  if(event.pointerId!==gesture?.id) return;
+  finishGesture(false);
+  selection=[];
+  renderSelection();
+});
+stitch.addEventListener('click',submit);
+document.querySelector('#restart').addEventListener('click',reset);
+levelPicker.addEventListener('change',()=>loadLevel(Number(levelPicker.value)));
+nextLevel.addEventListener('click',()=>loadLevel(currentLevel+1));
+new ResizeObserver(renderSelection).observe(board);
+restoreCampaign();
+</script>
+</body>
+</html>
